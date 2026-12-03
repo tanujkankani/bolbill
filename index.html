@@ -25,11 +25,12 @@ button{cursor:pointer;border:0;border-radius:12px;padding:11px 15px;font-weight:
 .stat,.card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:16px;margin-bottom:14px}
 .stat span{color:#64748b;font-size:12px}
 .stat strong{display:block;font-size:24px;margin-top:4px}
-.section-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px}
+.section-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px;flex-wrap:wrap}
 .section-head h2{font-size:16px;margin:0}
 .btn-primary{background:#3659e3;color:#fff}
 .btn-light{background:#eef1f7;color:#334155}
 .btn-green{background:#e7f7f0;color:#12845b}
+.btn-listening{background:#fee2e2!important;color:#b91c1c!important}
 .voice{background:#17233b;color:#fff;border-radius:16px;padding:18px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .voice h2{margin:0 0 4px;font-size:17px}
 .voice p{margin:0;color:#cbd5e1;font-size:12px}
@@ -62,7 +63,7 @@ button{cursor:pointer;border:0;border-radius:12px;padding:11px 15px;font-weight:
 <body>
 <div class="app">
 <header class="top">
- <div class="brand"><div class="logo">🎙</div><div><h1 id="headerShopTitle">BolBill</h1><p>AI Voice Billing v3</p></div></div>
+ <div class="brand"><div class="logo">🎙</div><div><h1 id="headerShopTitle">BolBill</h1><p>AI Voice Billing v4</p></div></div>
  <div class="actions"><span class="pill" id="engineBadge">● AI Ready</span><button type="button" class="btn-light" onclick="showSettings()">Settings</button></div>
 </header>
 
@@ -81,17 +82,20 @@ button{cursor:pointer;border:0;border-radius:12px;padding:11px 15px;font-weight:
  <div class="card">
   <div class="section-head"><h2>Quick AI Billing</h2><button type="button" class="btn-primary" onclick="go('billing')">+ New bill</button></div>
   <div class="voice">
-   <div><h2>Boliye (Speak Order)</h2><p>Hindi ya English mein bolein: "12 by 18 ke 2 frame 300 rate, aur 8 by 10 ke 4 frame 150 rate"</p></div>
-   <button type="button" class="mic" id="micBtn" onclick="toggleVoice()">🎙</button>
+   <div><h2>Boliye (Speak Order)</h2><p>Ek item bolein: "12 by 18 ke 4 frame, 250 rate, naam Ramesh"</p></div>
+   <button type="button" class="mic" id="micBtn" onclick="toggleVoice('replace')">🎙</button>
   </div>
-  <div id="voiceStatus" class="transcript">Mic dabayein aur bolein. Bolne ke baad dubara dabayein.</div>
+  <div id="voiceStatus" class="transcript">Mic dabayein aur item bolein. Bolne ke baad dubara dabayein.</div>
  </div>
  <div class="card"><div class="section-head"><h2>Recent orders</h2></div><div id="recentOrders"></div></div>
 </section>
 
 <section id="billing" class="view">
  <div class="card">
-  <div class="section-head"><h2>Create a bill</h2><button type="button" class="btn-primary" id="billingMicBtn" onclick="toggleVoice()">🎙 Speak / Add Items</button></div>
+  <div class="section-head">
+   <h2>Create a bill</h2>
+   <button type="button" class="btn-light" id="billingMicBtn" onclick="toggleVoice('replace')">🎙 Re-speak Current</button>
+  </div>
   <div id="billingVoiceBanner" class="transcript hidden" style="margin-bottom:12px"></div>
   <div class="two">
    <div class="field"><label>Customer name</label><input id="customerName" placeholder="Customer name"></div>
@@ -101,14 +105,19 @@ button{cursor:pointer;border:0;border-radius:12px;padding:11px 15px;font-weight:
    <div class="field"><label>Order date</label><input id="orderDate" type="date"></div>
    <div class="field"><label>Delivery date</label><input id="deliveryDate" type="date"></div>
   </div>
-  <div class="section-head"><h2>Frame items</h2><button type="button" class="btn-light" onclick="addItem()">+ Add item</button></div>
+  <div class="section-head">
+   <h2>Frame items</h2>
+   <div class="actions">
+    <button type="button" class="btn-primary" id="voiceAddBtn" onclick="toggleVoice('append')">🎙 + Speak New Item</button>
+    <button type="button" class="btn-light" onclick="addItem()">+ Blank Row</button>
+   </div>
+  </div>
   <div style="overflow-x:auto">
    <table class="items">
     <thead><tr><th>Width</th><th>Height</th><th>Qty</th><th>Rate ₹</th><th>Total</th><th></th></tr></thead>
     <tbody id="itemRows"></tbody>
    </table>
   </div>
-  <div class="actions" style="margin-top:10px"><button type="button" class="btn-light" onclick="addItem()">+ Add another item</button></div>
   <div style="max-width:320px;margin:14px 0 0 auto">
    <div class="field"><label>Amount paid (₹)</label><input id="amountPaid" type="number" min="0" step="0.01" value="0" oninput="updateTotals()"></div>
    <div class="field"><label>Notes</label><input id="notes" placeholder="Optional notes"></div>
@@ -154,7 +163,7 @@ button{cursor:pointer;border:0;border-radius:12px;padding:11px 15px;font-weight:
 <script>
 const KEY='bolbill_orders_v1', SETTINGS='bolbill_settings_v2';
 const DEFAULT_KEY='gsk_'+'zwOo6juYlTbL12UpwZS6WGdyb3FYwD3NkzpyGpgWEPS8LLi83lUQ';
-let orders=[], rows=[], draft=null, activeInvoice=null, mediaRecorder=null, audioChunks=[], listening=false, cachedChatModel='';
+let orders=[], rows=[], draft=null, activeInvoice=null, mediaRecorder=null, audioChunks=[], listening=false, voiceMode='replace', cachedChatModel='';
 
 function money(n){return '₹'+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function today(){return new Date().toISOString().slice(0,10);}
@@ -335,7 +344,20 @@ function setVoiceMessage(msg){
 function setMicUI(active){
  listening=active;
  document.getElementById('micBtn').classList.toggle('listening',active);
- document.getElementById('billingMicBtn').textContent=active?'🛑 Stop & Fill':'🎙 Speak / Add Items';
+ const bMic=document.getElementById('billingMicBtn');
+ const addMic=document.getElementById('voiceAddBtn');
+ if(active && voiceMode==='append'){
+  addMic.textContent='🛑 Stop & Add';
+  addMic.classList.add('btn-listening');
+ }else if(active){
+  bMic.textContent='🛑 Stop & Fill';
+  bMic.classList.add('btn-listening');
+ }else{
+  bMic.textContent='🎙 Re-speak Current';
+  bMic.classList.remove('btn-listening');
+  addMic.textContent='🎙 + Speak New Item';
+  addMic.classList.remove('btn-listening');
+ }
 }
 
 async function getActiveGroqModel(apiKey){
@@ -355,9 +377,10 @@ async function getActiveGroqModel(apiKey){
  throw new Error('No active chat model found on this Groq key.');
 }
 
-async function toggleVoice(){
+async function toggleVoice(mode='replace'){
  const apiKey=getApiKey();
  if(listening&&mediaRecorder){mediaRecorder.stop();return;}
+ voiceMode=mode;
  try{
   const stream=await navigator.mediaDevices.getUserMedia({audio:true});
   audioChunks=[];
@@ -373,16 +396,16 @@ async function toggleVoice(){
     const fd=new FormData();
     fd.append('file',blob,'order.webm');
     fd.append('model','whisper-large-v3');
-    fd.append('prompt','Photo frame shop order in Hindi and English with multiple items, sizes, quantity, rate, jama, customer name.');
+    fd.append('prompt','Photo frame shop single item order in Hindi and English: width by height, quantity, rate in rupees, jama, customer name.');
     const sttRes=await fetch('https://api.groq.com/openai/v1/audio/transcriptions',{method:'POST',headers:{'Authorization':'Bearer '+apiKey},body:fd});
     const sttRaw=await sttRes.text();
     if(!sttRes.ok)throw new Error('Whisper: '+sttRaw);
     const transcript=(JSON.parse(sttRaw).text||'').trim();
     if(!transcript)throw new Error('No speech heard.');
-    setVoiceMessage('Heard: "'+transcript+'" — Extracting items...');
+    setVoiceMessage('Heard: "'+transcript+'" — Filling item...');
 
     const activeModel=await getActiveGroqModel(apiKey);
-    const sys='Extract photo-frame shop orders into valid JSON ONLY (no markdown): {"customerName":"","phone":"","paid":0,"notes":"","items":[{"width":0,"height":0,"qty":1,"rate":0}]}. Put EVERY item mentioned into separate objects in "items". Convert Hindi/English number words to digits. "jama/advance/diya" = paid.';
+    const sys='Extract ONE photo-frame item from this Hindi/English shop order into strict JSON ONLY (no markdown): {"customerName":"","phone":"","paid":0,"notes":"","item":{"width":0,"height":0,"qty":1,"rate":0}}. Rules: Photo frames ALWAYS have width AND height. If 3 numbers appear before "frame/pcs" (e.g. "12, 13, 16 frame" or "12 by 13, 16 frame"), first two are width and height (12 and 13) and third is qty (16). Convert Hindi/English number words to digits. "jama/advance/diya" = paid.';
     const llmRes=await fetch('https://api.groq.com/openai/v1/chat/completions',{
      method:'POST',
      headers:{'Authorization':'Bearer '+apiKey,'Content-Type':'application/json'},
@@ -394,32 +417,38 @@ async function toggleVoice(){
     const jsonMatch=rawReply.match(/\{[\s\S]*\}/);
     const parsed=JSON.parse(jsonMatch?jsonMatch[0]:rawReply);
     parsed.transcript=transcript;
-    applyStructuredOrder(parsed);
+    applySingleItemOrder(parsed);
    }catch(err){setVoiceMessage('Error: '+err.message);}
   };
   mediaRecorder.start();
   setMicUI(true);
-  setVoiceMessage('Listening... Bolein aur phir Stop dabayein.');
+  setVoiceMessage(voiceMode==='append'?'Listening for NEW item... Bolein aur Stop dabayein.':'Listening... Item bolein aur Stop dabayein.');
  }catch(err){setMicUI(false);setVoiceMessage('Mic Error: '+err.message);}
 }
 
-function applyStructuredOrder(data){
+function applySingleItemOrder(data){
  go('billing');
  if(data.customerName)document.getElementById('customerName').value=data.customerName;
  if(data.phone)document.getElementById('customerPhone').value=String(data.phone).replace(/\D/g,'').slice(-10);
  if(data.paid>0)document.getElementById('amountPaid').value=data.paid;
  if(data.notes)document.getElementById('notes').value=data.notes;
- if(Array.isArray(data.items)&&data.items.length){
-  const validNew=data.items.filter(x=>x.width>0||x.height>0).map(it=>({width:it.width||'',height:it.height||'',qty:it.qty||1,rate:it.rate||''}));
-  if(validNew.length){
+
+ const it=data.item||(Array.isArray(data.items)?data.items[0]:null);
+ if(it&&(it.width>0||it.height>0)){
+  const newRow={width:it.width||'',height:it.height||'',qty:it.qty||1,rate:it.rate||''};
+  if(voiceMode==='append'){
    const existing=rows.filter(r=>String(r.width).trim()!==''||String(r.height).trim()!==''||String(r.rate).trim()!=='');
-   rows=[...existing,...validNew];
+   rows=[...existing,newRow];
    renderRows();
-   setVoiceMessage(`Heard: "${data.transcript}" — Added ${validNew.length} item(s)!`);
-   return;
+   setVoiceMessage(`Heard: "${data.transcript}" — Added item #${rows.length}!`);
+  }else{
+   rows=[newRow];
+   renderRows();
+   setVoiceMessage(`Heard: "${data.transcript}" — Item filled!`);
   }
+  return;
  }
- setVoiceMessage(`Heard: "${data.transcript}" — Could not find size/rate.`);
+ setVoiceMessage(`Heard: "${data.transcript}" — Could not detect size/rate.`);
 }
 
 function showSettings(){
