@@ -155,7 +155,7 @@ button{cursor:pointer;border:0;border-radius:12px;padding:11px 15px;font-weight:
 
 <script>
 const KEY='bolbill_orders_v1', SETTINGS='bolbill_settings_v2';
-let orders=[], rows=[], draft=null, activeInvoice=null, mediaRecorder=null, audioChunks=[], listening=false;
+let orders=[], rows=[], draft=null, activeInvoice=null, mediaRecorder=null, audioChunks=[], listening=false, cachedChatModel='';
 
 function money(n){return '₹'+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function today(){return new Date().toISOString().slice(0,10);}
@@ -341,6 +341,24 @@ function setMicUI(active){
  document.getElementById('billingMicBtn').textContent=active?'🛑 Stop & Fill':'🎙 Speak / Add Items';
 }
 
+/* AUTO-DISCOVER AVAILABLE CHAT MODEL ON USER'S GROQ KEY */
+async function getActiveGroqModel(apiKey){
+ if(cachedChatModel)return cachedChatModel;
+ const res=await fetch('https://api.groq.com/openai/v1/models',{
+  headers:{'Authorization':'Bearer '+apiKey}
+ });
+ const raw=await res.text();
+ if(!res.ok)throw new Error('Models API: '+raw);
+ const list=(JSON.parse(raw).data||[]).map(m=>m.id);
+ const chatModels=list.filter(id=>!id.includes('whisper')&&!id.includes('guard')&&!id.includes('tts')&&!id.includes('embedding'));
+ const preferred=['openai/gpt-oss-120b','openai/gpt-oss-20b','llama-3.1-8b-instant','qwen/qwen3-32b','meta-llama/llama-4-scout-17b-16e-instruct','gemma2-9b-it'];
+ for(const p of preferred){
+  if(chatModels.includes(p)){cachedChatModel=p;return p;}
+ }
+ if(chatModels.length){cachedChatModel=chatModels[0];return cachedChatModel;}
+ throw new Error('No active chat model found on this Groq key.');
+}
+
 async function toggleVoice(){
  const apiKey=(getSettings().groqKey||'').replace(/^Gsk_/,'gsk_').trim();
  if(!apiKey){showSettings();alert('Paste your Groq API Key (gsk_...) first.');return;}
@@ -367,15 +385,19 @@ async function toggleVoice(){
     const transcript=(JSON.parse(sttRaw).text||'').trim();
     if(!transcript)throw new Error('No speech heard.');
     setVoiceMessage('Heard: "'+transcript+'" — Extracting items...');
-    const sys='Extract photo-frame shop orders into strict JSON: {"customerName":"","phone":"","paid":0,"notes":"","items":[{"width":0,"height":0,"qty":1,"rate":0}]}. Put EVERY item mentioned into separate objects in "items". Convert Hindi/English number words to digits. "jama/advance/diya" = paid.';
+
+    const activeModel=await getActiveGroqModel(apiKey);
+    const sys='Extract photo-frame shop orders into valid JSON ONLY (no markdown): {"customerName":"","phone":"","paid":0,"notes":"","items":[{"width":0,"height":0,"qty":1,"rate":0}]}. Put EVERY item mentioned into separate objects in "items". Convert Hindi/English number words to digits. "jama/advance/diya" = paid.';
     const llmRes=await fetch('https://api.groq.com/openai/v1/chat/completions',{
      method:'POST',
      headers:{'Authorization':'Bearer '+apiKey,'Content-Type':'application/json'},
-     body:JSON.stringify({model:'llama-3.3-70b-versatile',temperature:0,response_format:{type:'json_object'},messages:[{role:'system',content:sys},{role:'user',content:transcript}]})
+     body:JSON.stringify({model:activeModel,temperature:0,messages:[{role:'system',content:sys},{role:'user',content:transcript}]})
     });
     const llmRaw=await llmRes.text();
-    if(!llmRes.ok)throw new Error('Parser: '+llmRaw);
-    const parsed=JSON.parse(JSON.parse(llmRaw).choices[0].message.content);
+    if(!llmRes.ok)throw new Error('Parser ('+activeModel+'): '+llmRaw);
+    const rawReply=JSON.parse(llmRaw).choices[0].message.content||'{}';
+    const jsonMatch=rawReply.match(/\{[\s\S]*\}/);
+    const parsed=JSON.parse(jsonMatch?jsonMatch[0]:rawReply);
     parsed.transcript=transcript;
     applyStructuredOrder(parsed);
    }catch(err){setVoiceMessage('Error: '+err.message);}
@@ -413,6 +435,7 @@ function showSettings(){
 }
 function hideSettings(){document.getElementById('settingsModal').classList.remove('open');}
 function saveSettings(){
+ cachedChatModel='';
  localStorage.setItem(SETTINGS,JSON.stringify({
   shopName:document.getElementById('shopName').value.trim(),
   groqKey:document.getElementById('groqKey').value.trim().replace(/^Gsk_/,'gsk_')
