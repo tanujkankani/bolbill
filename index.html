@@ -27,8 +27,8 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-
 <body>
 <div class="app">
 <header class="top">
- <div class="brand"><div class="logo">🎙</div><div><h1 id="headerShopTitle">BolBill</h1><p>AI Voice Shop Billing</p></div></div>
- <div class="top-actions"><span class="pill" id="engineBadge" onclick="showSettings()" style="cursor:pointer">● AI Ready</span><button class="btn-light" onclick="showSettings()">Settings</button></div>
+ <div class="brand"><div class="logo">🎙</div><div><h1 id="headerShopTitle">BolBill</h1><p>Whisper + Llama Voice Billing</p></div></div>
+ <div class="top-actions"><span class="pill" id="engineBadge" onclick="showSettings()" style="cursor:pointer">● Ready</span><button class="btn-light" onclick="showSettings()">Settings</button></div>
 </header>
 <nav class="tabs">
  <button class="tab active" data-view="dashboard">Dashboard</button>
@@ -97,12 +97,12 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-
 </div></div>
 
 <div class="modal" id="settingsModal"><div class="modal-box">
- <div class="modal-head"><h2>Shop & AI Voice Setup</h2><button class="close" onclick="hideSettings()">✕</button></div>
+ <div class="modal-head"><h2>Shop & Voice Setup</h2><button class="close" onclick="hideSettings()">✕</button></div>
  <div class="field"><label>Shop display name (Printed on bill)</label><input id="shopName" placeholder="e.g. Kankani Photo Frames"></div>
  <div class="field">
-  <label>Free Gemini API Key (Required for AI Voice)</label>
-  <input id="geminiKey" type="password" placeholder="Paste AIzaSy... key here">
-  <span class="hint">1. Open <a href="https://aistudio.google.com/apikey" target="_blank" style="color:var(--brand);font-weight:700">aistudio.google.com/apikey</a><br>2. Tap <b>Create API key</b> (it is free) and paste it above.<br>3. Saved permanently on this phone.</span>
+  <label>Free Groq API Key (Whisper Large v3 + Llama 3.3 70B)</label>
+  <input id="groqKey" type="password" placeholder="Paste gsk_... key here">
+  <span class="hint">1. Open <a href="https://console.groq.com/keys" target="_blank" style="color:var(--brand);font-weight:700">console.groq.com/keys</a><br>2. Sign in with Google, tap <b>Create API Key</b>, and paste it above.<br>3. Saved permanently on this phone.</span>
  </div>
  <div class="actions"><button class="btn-primary" onclick="saveSettings()">Save settings</button><button class="btn-light" onclick="exportBackup()">Export orders backup</button><button class="btn-danger" onclick="hideSettings()">Close</button></div>
 </div></div>
@@ -115,7 +115,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-
 </div></div>
 
 <script>
-const KEY='bolbill_orders_v1', SETTINGS='bolbill_settings_v1';
+const KEY='bolbill_orders_v1', SETTINGS='bolbill_settings_v2';
 let orders=[], rows=[], draft=null, activeInvoice=null, mediaRecorder=null, audioChunks=[], listening=false, orderFilter='ALL';
 const money=n=>'₹'+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
 const today=()=>new Date().toISOString().slice(0,10);
@@ -125,11 +125,11 @@ function applyShopBranding(){
  const s=getSettings();
  if(s.shopName)document.getElementById('headerShopTitle').textContent=s.shopName;
  const badge=document.getElementById('engineBadge');
- if(s.geminiKey){
-  badge.textContent='● AI Voice Active';
+ if(s.groqKey){
+  badge.textContent='● Whisper AI Active';
   badge.classList.remove('warn');
  }else{
-  badge.textContent='⚠ Add AI Key';
+  badge.textContent='⚠ Add Groq Key';
   badge.classList.add('warn');
  }
 }
@@ -162,7 +162,6 @@ function setOrderFilter(f){orderFilter=f;renderOrders();}
 function completeOrder(id){const o=orders.find(x=>x.id===id);if(!o)return;o.status='Completed';persist();renderAll();}
 function showInvoiceById(id){const o=orders.find(x=>x.id===id);if(o)showInvoice(o);}
 
-/* CLEAN WHITE INVOICE (NO BLUE HEADER) */
 function invoiceCanvas(o){
  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
  const W=900,pad=64,rowH=58,headerH=250,tableH=70+o.items.length*rowH,footerH=310;
@@ -265,7 +264,7 @@ function downloadInvoice(){if(!activeInvoice)return;invoiceCanvas(activeInvoice)
 async function shareInvoice(){if(!activeInvoice)return;const c=invoiceCanvas(activeInvoice);c.toBlob(async blob=>{const file=new File([blob],activeInvoice.invoice+'.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:activeInvoice.invoice,text:'Thank you for shopping!'});}catch(e){}}else{downloadInvoice();alert('Your browser cannot share image files directly. The invoice PNG has been downloaded; attach it in WhatsApp.');}},'image/png');}
 function shareOrder(id){const o=orders.find(x=>x.id===id);if(!o)return;const msg=`*${getSettings().shopName||'Order Receipt'}*\nInvoice: ${o.invoice}\nCustomer: ${o.customerName}\n${o.items.map(x=>`${x.width}x${x.height} · ${x.qty} × ${money(x.rate)} = ${money(x.total)}`).join('\n')}\nTotal: *${money(o.total)}*\nPaid: ${money(o.paid)}\nBalance: *${money(o.balance)}*`;const phone=o.phone?'91'+o.phone:'';window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`,'_blank');}
 
-/* 100% GEMINI AI AUDIO ENGINE */
+/* GROQ WHISPER-LARGE-V3 + LLAMA-3.3-70B VOICE ENGINE */
 function setVoiceMessage(msg){
  document.getElementById('voiceStatus').textContent=msg;
  const banner=document.getElementById('billingVoiceBanner');
@@ -280,10 +279,10 @@ function setMicUI(active){
 }
 
 async function toggleVoice(){
- const apiKey=getSettings().geminiKey;
+ const apiKey=(getSettings().groqKey||'').replace(/^Gsk_/,'gsk_').trim();
  if(!apiKey){
   showSettings();
-  alert('Please paste your free Gemini API Key first so AI can understand Hindi + English voice.');
+  alert('Please paste your free Groq API Key (gsk_...) first.');
   return;
  }
  if(listening && mediaRecorder){
@@ -298,53 +297,55 @@ async function toggleVoice(){
   mediaRecorder.onstop=async ()=>{
    stream.getTracks().forEach(t=>t.stop());
    setMicUI(false);
-   setVoiceMessage('AI sun raha hai aur bill bana raha hai...');
-   const blob=new Blob(audioChunks,{type:mediaRecorder.mimeType||'audio/webm'});
-   const reader=new FileReader();
-   reader.onloadend=async ()=>{
-    const base64=reader.result.split(',')[1];
-    try{
-     const prompt=`You are an expert billing clerk for an Indian custom photo-framing shop. Listen carefully to the shopkeeper's voice recording. They may speak pure Hindi, English, or mixed Hinglish (including Hyderabadi Hindi), and may say numbers in either language (e.g., "barah by atharah", "do frame", "dhai sau rupaye", "paanch sau jama").
+   setVoiceMessage('Whisper AI sun raha hai...');
+   try{
+    const blob=new Blob(audioChunks,{type:mediaRecorder.mimeType||'audio/webm'});
+    if(blob.size<500)throw new Error('Recording too short. Speak clearly and then tap Stop.');
 
-Extract the order into strict JSON ONLY (no markdown, no explanation):
-{
-  "transcript": "what you heard in Roman Hindi/English",
-  "customerName": "",
-  "phone": "",
-  "paid": 0,
-  "notes": "",
-  "items": [
-    {"width": 0, "height": 0, "qty": 1, "rate": 0}
-  ]
-}
+    const formData=new FormData();
+    formData.append('file',blob,'order.webm');
+    formData.append('model','whisper-large-v3');
+    formData.append('prompt','Photo frame shop order in Hindi and English. Sizes like 12 by 18, 8 by 10, quantity, rate in rupees, jama, advance, customer name.');
 
-Rules:
-- Convert all spoken numbers to standard digits.
-- "jama", "advance", "paid", "diya" means amount paid ("paid").
-- If rate is given as total for all pieces instead of per piece, divide by qty so "rate" is per single frame.
-- If a field is not mentioned, use "" for strings and 0 for numbers.`;
+    const sttRes=await fetch('https://api.groq.com/openai/v1/audio/transcriptions',{
+     method:'POST',
+     headers:{'Authorization':'Bearer '+apiKey},
+     body:formData
+    });
+    const sttTextRaw=await sttRes.text();
+    if(!sttRes.ok)throw new Error('Whisper Error ('+sttRes.status+'): '+sttTextRaw);
+    const sttData=JSON.parse(sttTextRaw);
+    const transcript=(sttData.text||'').trim();
+    if(!transcript)throw new Error('No speech detected in audio.');
 
-     const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`,{
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({
-       contents:[{parts:[
-        {text:prompt},
-        {inlineData:{mimeType:blob.type||'audio/webm',data:base64}}
-       ]}]
-      })
-     });
-     const data=await res.json();
-     if(data.error)throw new Error(data.error.message);
-     const raw=data.candidates?.[0]?.content?.parts?.[0]?.text||'';
-     const cleanJson=raw.replace(/```json|```/g,'').trim();
-     const parsed=JSON.parse(cleanJson);
-     applyStructuredOrder(parsed);
-    }catch(err){
-     setVoiceMessage('AI Voice Error: '+err.message);
-    }
-   };
-   reader.readAsDataURL(blob);
+    setVoiceMessage('Heard: "'+transcript+'" — Bill bana raha hoon...');
+
+    const llmRes=await fetch('https://api.groq.com/openai/v1/chat/completions',{
+     method:'POST',
+     headers:{
+      'Authorization':'Bearer '+apiKey,
+      'Content-Type':'application/json'
+     },
+     body:JSON.stringify({
+      model:'llama-3.3-70b-versatile',
+      temperature:0,
+      response_format:{type:'json_object'},
+      messages:[
+       {role:'system',content:'You extract photo-framing shop orders from Hinglish/Hindi/English transcripts into strict JSON: {"customerName":"","phone":"","paid":0,"notes":"","items":[{"width":0,"height":0,"qty":1,"rate":0}]}. Convert all Hindi/English number words to digits. "jama/advance/diya" = paid. If rate is given as total for multiple pieces, divide by qty so rate is per piece.'},
+       {role:'user',content:transcript}
+      ]
+     })
+    });
+    const llmTextRaw=await llmRes.text();
+    if(!llmRes.ok)throw new Error('Parser Error ('+llmRes.status+'): '+llmTextRaw);
+    const llmData=JSON.parse(llmTextRaw);
+    const content=llmData.choices?.[0]?.message?.content||'{}';
+    const parsed=JSON.parse(content);
+    parsed.transcript=transcript;
+    applyStructuredOrder(parsed);
+   }catch(err){
+    setVoiceMessage('Voice Error: '+err.message);
+   }
   };
   mediaRecorder.start();
   setMicUI(true);
@@ -364,23 +365,24 @@ function applyStructuredOrder(data){
  if(Array.isArray(data.items)&&data.items.length&&data.items.some(x=>x.width>0||x.height>0)){
   rows=data.items.map(it=>({width:it.width||'',height:it.height||'',qty:it.qty||1,rate:it.rate||''}));
   renderRows();
-  setVoiceMessage(`AI Heard: "${data.transcript||''}" — ${rows.length} item(s) filled. Review & save!`);
+  setVoiceMessage(`Heard: "${data.transcript||''}" — ${rows.length} item(s) filled!`);
  }else{
-  setVoiceMessage(`AI Heard: "${data.transcript||'Nothing clear'}" — Frame dimensions not detected. Please try again.`);
+  setVoiceMessage(`Heard: "${data.transcript||'Nothing clear'}" — Could not detect frame size/rate.`);
  }
 }
 
 function showSettings(){
  const s=getSettings();
  document.getElementById('shopName').value=s.shopName||'';
- document.getElementById('geminiKey').value=s.geminiKey||'';
+ document.getElementById('groqKey').value=s.groqKey||'';
  document.getElementById('settingsModal').classList.add('open');
 }
 function hideSettings(){document.getElementById('settingsModal').classList.remove('open');}
 function saveSettings(){
+ const cleanKey=document.getElementById('groqKey').value.trim().replace(/^Gsk_/,'gsk_');
  localStorage.setItem(SETTINGS,JSON.stringify({
   shopName:document.getElementById('shopName').value.trim(),
-  geminiKey:document.getElementById('geminiKey').value.trim()
+  groqKey:cleanKey
  }));
  applyShopBranding();
  hideSettings();
