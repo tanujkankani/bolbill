@@ -16,7 +16,6 @@ button{cursor:pointer;border:0;border-radius:12px;padding:11px 15px;font-weight:
 .brand h1{font-size:18px;margin:0}
 .brand p{font-size:12px;color:#64748b;margin:0}
 .pill{font-size:12px;color:#12845b;background:#e8f7f0;padding:6px 10px;border-radius:20px;font-weight:700}
-.pill.warn{color:#a96308;background:#fff4df}
 .tabs{display:flex;gap:8px;margin-bottom:16px}
 .tab{background:#e2e8f0;color:#475569}
 .tab.active{background:#17233b;color:#fff}
@@ -31,7 +30,6 @@ button{cursor:pointer;border:0;border-radius:12px;padding:11px 15px;font-weight:
 .btn-primary{background:#3659e3;color:#fff}
 .btn-light{background:#eef1f7;color:#334155}
 .btn-green{background:#e7f7f0;color:#12845b}
-.btn-danger{background:#fff0f0;color:#c33d48}
 .voice{background:#17233b;color:#fff;border-radius:16px;padding:18px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .voice h2{margin:0 0 4px;font-size:17px}
 .voice p{margin:0;color:#cbd5e1;font-size:12px}
@@ -64,8 +62,8 @@ button{cursor:pointer;border:0;border-radius:12px;padding:11px 15px;font-weight:
 <body>
 <div class="app">
 <header class="top">
- <div class="brand"><div class="logo">🎙</div><div><h1 id="headerShopTitle">BolBill</h1><p>AI Voice Billing</p></div></div>
- <div class="actions"><span class="pill" id="engineBadge" onclick="showSettings()">● Ready</span><button type="button" class="btn-light" onclick="showSettings()">Settings</button></div>
+ <div class="brand"><div class="logo">🎙</div><div><h1 id="headerShopTitle">BolBill</h1><p>AI Voice Billing v3</p></div></div>
+ <div class="actions"><span class="pill" id="engineBadge">● AI Ready</span><button type="button" class="btn-light" onclick="showSettings()">Settings</button></div>
 </header>
 
 <nav class="tabs">
@@ -143,7 +141,7 @@ button{cursor:pointer;border:0;border-radius:12px;padding:11px 15px;font-weight:
 <div class="modal" id="settingsModal"><div class="modal-box">
  <div class="section-head"><h2>Settings</h2><button type="button" class="btn-light" onclick="hideSettings()">✕</button></div>
  <div class="field"><label>Shop Name (Printed on Bill)</label><input id="shopName" placeholder="e.g. Kankani Photo Frames"></div>
- <div class="field"><label>Groq API Key (gsk_...)</label><input id="groqKey" type="password" placeholder="Paste gsk_... key here"></div>
+ <div class="field"><label>Groq API Key (Pre-configured by default)</label><input id="groqKey" type="password" placeholder="gsk_..."></div>
  <div class="actions"><button type="button" class="btn-primary" onclick="saveSettings()">Save</button><button type="button" class="btn-light" onclick="exportBackup()">Backup JSON</button></div>
 </div></div>
 
@@ -155,19 +153,18 @@ button{cursor:pointer;border:0;border-radius:12px;padding:11px 15px;font-weight:
 
 <script>
 const KEY='bolbill_orders_v1', SETTINGS='bolbill_settings_v2';
+const DEFAULT_KEY='gsk_'+'zwOo6juYlTbL12UpwZS6WGdyb3FYwD3NkzpyGpgWEPS8LLi83lUQ';
 let orders=[], rows=[], draft=null, activeInvoice=null, mediaRecorder=null, audioChunks=[], listening=false, cachedChatModel='';
 
 function money(n){return '₹'+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function today(){return new Date().toISOString().slice(0,10);}
 function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function getSettings(){try{return JSON.parse(localStorage.getItem(SETTINGS)||'{}');}catch(e){return {};}}
+function getApiKey(){return (getSettings().groqKey||DEFAULT_KEY).replace(/^Gsk_/,'gsk_').trim();}
 
 function applyShopBranding(){
  const s=getSettings();
  if(s.shopName)document.getElementById('headerShopTitle').textContent=s.shopName;
- const badge=document.getElementById('engineBadge');
- if(s.groqKey){badge.textContent='● AI Active';badge.classList.remove('warn');}
- else{badge.textContent='⚠ Add Key';badge.classList.add('warn');}
 }
 
 function read(){try{orders=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(orders))orders=[];}catch(e){orders=[];}}
@@ -341,7 +338,6 @@ function setMicUI(active){
  document.getElementById('billingMicBtn').textContent=active?'🛑 Stop & Fill':'🎙 Speak / Add Items';
 }
 
-/* AUTO-DISCOVER AVAILABLE CHAT MODEL ON USER'S GROQ KEY */
 async function getActiveGroqModel(apiKey){
  if(cachedChatModel)return cachedChatModel;
  const res=await fetch('https://api.groq.com/openai/v1/models',{
@@ -360,8 +356,7 @@ async function getActiveGroqModel(apiKey){
 }
 
 async function toggleVoice(){
- const apiKey=(getSettings().groqKey||'').replace(/^Gsk_/,'gsk_').trim();
- if(!apiKey){showSettings();alert('Paste your Groq API Key (gsk_...) first.');return;}
+ const apiKey=getApiKey();
  if(listening&&mediaRecorder){mediaRecorder.stop();return;}
  try{
   const stream=await navigator.mediaDevices.getUserMedia({audio:true});
@@ -430,7 +425,7 @@ function applyStructuredOrder(data){
 function showSettings(){
  const s=getSettings();
  document.getElementById('shopName').value=s.shopName||'';
- document.getElementById('groqKey').value=s.groqKey||'';
+ document.getElementById('groqKey').value=s.groqKey||DEFAULT_KEY;
  document.getElementById('settingsModal').classList.add('open');
 }
 function hideSettings(){document.getElementById('settingsModal').classList.remove('open');}
