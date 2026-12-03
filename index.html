@@ -4,31 +4,31 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#101827">
-<title>BolBill | Voice Shop Billing</title>
+<title>BolBill | AI Voice Billing</title>
 <style>
 :root{--bg:#f4f6fa;--panel:#fff;--ink:#172033;--muted:#718096;--line:#e7ebf2;--brand:#3659e3;--brand2:#2445c5;--green:#12845b;--amber:#a96308;--red:#c33d48;--shadow:0 10px 30px rgba(22,34,60,.07)}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial}
 button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:12px;padding:11px 15px;font-weight:650}
-.app{max-width:1180px;margin:auto;padding:20px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}.brand{display:flex;align-items:center;gap:12px}.logo{height:42px;width:42px;border-radius:14px;background:#17233b;color:#fff;display:grid;place-items:center;font-size:21px}.brand h1{font-size:19px;margin:0}.brand p{font-size:12px;color:var(--muted);margin:2px 0 0}.top-actions{display:flex;gap:8px;align-items:center}.pill{font-size:12px;color:var(--green);background:#e8f7f0;padding:7px 10px;border-radius:30px;font-weight:700}
+.app{max-width:1180px;margin:auto;padding:20px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}.brand{display:flex;align-items:center;gap:12px}.logo{height:42px;width:42px;border-radius:14px;background:#17233b;color:#fff;display:grid;place-items:center;font-size:21px}.brand h1{font-size:19px;margin:0}.brand p{font-size:12px;color:var(--muted);margin:2px 0 0}.top-actions{display:flex;gap:8px;align-items:center}.pill{font-size:12px;color:var(--green);background:#e8f7f0;padding:7px 10px;border-radius:30px;font-weight:700}.pill.warn{color:var(--amber);background:#fff4df}
 .tabs{display:flex;gap:8px;overflow:auto;margin-bottom:18px}.tab{background:#e9edf5;color:#58647a;white-space:nowrap}.tab.active{background:#17233b;color:#fff}
 .view{display:none}.view.active{display:block}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.stat,.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}.stat{padding:18px}.stat span{color:var(--muted);font-size:13px}.stat strong{display:block;font-size:27px;margin-top:7px}.card{padding:20px;margin-bottom:16px}.card h2{font-size:17px;margin:0 0 15px}.section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}.section-head h2{margin:0}
 .btn-primary{background:var(--brand);color:#fff}.btn-primary:hover{background:var(--brand2)}.btn-light{background:#eef1f7;color:#34415b}.btn-danger{background:#fff0f0;color:var(--red)}.btn-green{background:#e7f7f0;color:var(--green)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}.field label{font-size:12px;font-weight:700;color:#59657b}.field input,.field select,.field textarea{width:100%;border:1px solid #dce2ec;border-radius:11px;padding:11px 12px;background:#fff;color:var(--ink);outline:none}.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--brand);box-shadow:0 0 0 3px #3659e31a}
-.voice{background:linear-gradient(135deg,#17233b,#263e70);color:#fff;border-radius:18px;padding:22px;display:flex;align-items:center;justify-content:space-between;gap:15px}.voice h2{margin:0 0 5px;font-size:19px}.voice p{margin:0;color:#c8d3e8;font-size:13px}.mic{background:#fff;color:#24385f;border-radius:50%;width:64px;height:64px;font-size:26px;flex:none}.mic.listening{background:#ffd9dc;color:#b42332;animation:pulse 1.2s infinite}@keyframes pulse{50%{box-shadow:0 0 0 12px #ffffff25}}
+.voice{background:linear-gradient(135deg,#17233b,#263e70);color:#fff;border-radius:18px;padding:22px;display:flex;align-items:center;justify-content:space-between;gap:15px}.voice h2{margin:0 0 5px;font-size:19px}.voice p{margin:0;color:#c8d3e8;font-size:13px}.mic{background:#fff;color:#24385f;border-radius:50%;width:66px;height:66px;font-size:28px;flex:none;box-shadow:0 6px 20px rgba(0,0,0,.25)}.mic.listening{background:#ffd9dc;color:#b42332;animation:pulse 1.2s infinite}@keyframes pulse{50%{box-shadow:0 0 0 14px #ffffff25}}
 .transcript{margin-top:12px;background:#f7f9fc;border:1px solid var(--line);border-radius:12px;padding:12px;color:#334155;font-size:13px;min-height:42px;line-height:1.5}
 .items{width:100%;border-collapse:collapse;font-size:13px}.items th{text-align:left;color:var(--muted);font-size:11px;text-transform:uppercase;padding:9px 6px;border-bottom:1px solid var(--line)}.items td{padding:9px 6px;border-bottom:1px solid var(--line)}.items input{width:100%;min-width:54px;padding:8px;border:1px solid var(--line);border-radius:8px}.items .remove{padding:6px 9px;background:#fff0f0;color:var(--red)}
 .total-line{display:flex;justify-content:space-between;padding:8px 0;color:#59657b}.total-line.grand{font-size:20px;color:var(--ink);font-weight:800;border-top:1px solid var(--line);margin-top:7px;padding-top:14px}
 .actions{display:flex;gap:8px;flex-wrap:wrap}.order{border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:10px}.order-top{display:flex;justify-content:space-between;gap:8px;align-items:center}.order-name{font-weight:750}.meta{color:var(--muted);font-size:12px;margin-top:4px}.badge{font-size:11px;font-weight:750;padding:5px 8px;border-radius:20px}.badge.Pending{background:#fff4df;color:var(--amber)}.badge.Completed{background:#e7f7f0;color:var(--green)}
 .empty{text-align:center;color:var(--muted);padding:28px}.hidden{display:none!important}.hint{font-size:12px;color:var(--muted)}.notice{padding:12px;border-radius:12px;background:#fff8e8;color:#80530d;font-size:13px;margin-bottom:14px}
 .modal{position:fixed;inset:0;background:#10182788;display:none;align-items:center;justify-content:center;padding:16px;z-index:5}.modal.open{display:flex}.modal-box{width:min(620px,100%);max-height:90vh;overflow:auto;background:#fff;border-radius:20px;padding:20px}.modal-head{display:flex;justify-content:space-between;align-items:center}.modal-head h2{margin:0}.close{background:#eef1f7}
-@media(max-width:720px){.app{padding:13px}.grid{grid-template-columns:1fr 1fr}.stat:last-child{grid-column:span 2}.two{grid-template-columns:1fr}.card{padding:15px}.voice{padding:17px}.items{font-size:11px}.items th{font-size:9px}.items input{min-width:45px;padding:7px 4px}.top{align-items:flex-start}.pill{display:none}}
+@media(max-width:720px){.app{padding:13px}.grid{grid-template-columns:1fr 1fr}.stat:last-child{grid-column:span 2}.two{grid-template-columns:1fr}.card{padding:15px}.voice{padding:17px}.items{font-size:11px}.items th{font-size:9px}.items input{min-width:45px;padding:7px 4px}.top{align-items:flex-start}}
 </style>
 </head>
 <body>
 <div class="app">
 <header class="top">
- <div class="brand"><div class="logo">🎙</div><div><h1 id="headerShopTitle">BolBill</h1><p id="voiceModeSubtitle">Hinglish Voice Billing</p></div></div>
- <div class="top-actions"><span class="pill" id="engineBadge">● Hinglish Mode</span><button class="btn-light" onclick="showSettings()">Settings</button></div>
+ <div class="brand"><div class="logo">🎙</div><div><h1 id="headerShopTitle">BolBill</h1><p>AI Voice Shop Billing</p></div></div>
+ <div class="top-actions"><span class="pill" id="engineBadge" onclick="showSettings()" style="cursor:pointer">● AI Ready</span><button class="btn-light" onclick="showSettings()">Settings</button></div>
 </header>
 <nav class="tabs">
  <button class="tab active" data-view="dashboard">Dashboard</button>
@@ -43,12 +43,12 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-
   <div class="stat"><span>Completed orders</span><strong id="statCompleted">0</strong></div>
  </div>
  <div class="card" style="margin-top:16px">
-  <div class="section-head"><h2>Quick billing</h2><button class="btn-primary" onclick="go('billing')">+ New bill</button></div>
+  <div class="section-head"><h2>Quick AI billing</h2><button class="btn-primary" onclick="go('billing')">+ New bill</button></div>
   <div class="voice">
-   <div><h2>Boliye (Speak Order)</h2><p>Hindi ya English mein bolein: “12 by 18 ke 4 frame, 250 rate, naam Rajesh”</p></div>
-   <button class="mic" id="micBtn" onclick="toggleVoice()" aria-label="Start voice billing">🎙</button>
+   <div><h2>Boliye (Speak Order)</h2><p>Hindi, English ya mix mein bolein: “Ramesh ke naam 12 by 18 ke 4 frame, 250 rate, 500 jama”</p></div>
+   <button class="mic" id="micBtn" onclick="toggleVoice()" aria-label="Start AI voice billing">🎙</button>
   </div>
-  <div id="voiceStatus" class="transcript">Mic dabayein aur bolein. Bolne ke baad dubara dabayein.</div>
+  <div id="voiceStatus" class="transcript">Mic dabayein aur poora order bolein. Bolne ke baad dubara dabayein.</div>
   <div class="actions" style="margin-top:12px"><button class="btn-light" onclick="go('billing')">Open manual billing</button></div>
  </div>
  <div class="card"><div class="section-head"><h2>Recent orders</h2><button class="btn-light" onclick="go('orders')">View all</button></div><div id="recentOrders"></div></div>
@@ -56,7 +56,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-
 
 <section id="billing" class="view">
  <div class="card">
-  <div class="section-head"><h2>Create a bill</h2><button class="btn-light" id="billingMicBtn" onclick="toggleVoice()">🎙 Speak / Voice fill</button></div>
+  <div class="section-head"><h2>Create a bill</h2><button class="btn-primary" id="billingMicBtn" onclick="toggleVoice()">🎙 Speak Order</button></div>
   <div id="billingVoiceBanner" class="transcript hidden" style="margin-bottom:14px"></div>
   <div class="two">
    <div class="field"><label>Customer name</label><input id="customerName" placeholder="Customer name"></div>
@@ -97,12 +97,12 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-
 </div></div>
 
 <div class="modal" id="settingsModal"><div class="modal-box">
- <div class="modal-head"><h2>Shop & Voice Settings</h2><button class="close" onclick="hideSettings()">✕</button></div>
+ <div class="modal-head"><h2>Shop & AI Voice Setup</h2><button class="close" onclick="hideSettings()">✕</button></div>
  <div class="field"><label>Shop display name (Printed on bill)</label><input id="shopName" placeholder="e.g. Kankani Photo Frames"></div>
  <div class="field">
-  <label>Free Gemini API Key (Optional — For 100% accurate Hindi+English voice)</label>
-  <input id="geminiKey" type="password" placeholder="AIzaSy... (Leave blank for built-in browser voice)">
-  <span class="hint">Get a free key at aistudio.google.com. When added, Gemini listens to your father's exact voice and understands Hindi, English, and mixed numbers effortlessly.</span>
+  <label>Free Gemini API Key (Required for AI Voice)</label>
+  <input id="geminiKey" type="password" placeholder="Paste AIzaSy... key here">
+  <span class="hint">1. Open <a href="https://aistudio.google.com/apikey" target="_blank" style="color:var(--brand);font-weight:700">aistudio.google.com/apikey</a><br>2. Tap <b>Create API key</b> (it is free) and paste it above.<br>3. Saved permanently on this phone.</span>
  </div>
  <div class="actions"><button class="btn-primary" onclick="saveSettings()">Save settings</button><button class="btn-light" onclick="exportBackup()">Export orders backup</button><button class="btn-danger" onclick="hideSettings()">Close</button></div>
 </div></div>
@@ -116,7 +116,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-
 
 <script>
 const KEY='bolbill_orders_v1', SETTINGS='bolbill_settings_v1';
-let orders=[], rows=[], draft=null, activeInvoice=null, recognition=null, mediaRecorder=null, audioChunks=[], listening=false, orderFilter='ALL';
+let orders=[], rows=[], draft=null, activeInvoice=null, mediaRecorder=null, audioChunks=[], listening=false, orderFilter='ALL';
 const money=n=>'₹'+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
 const today=()=>new Date().toISOString().slice(0,10);
 function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -126,11 +126,11 @@ function applyShopBranding(){
  if(s.shopName)document.getElementById('headerShopTitle').textContent=s.shopName;
  const badge=document.getElementById('engineBadge');
  if(s.geminiKey){
-  badge.textContent='● AI Voice Ready';
-  document.getElementById('voiceModeSubtitle').textContent='Gemini AI Hindi + English Billing';
+  badge.textContent='● AI Voice Active';
+  badge.classList.remove('warn');
  }else{
-  badge.textContent='● Hinglish Mode';
-  document.getElementById('voiceModeSubtitle').textContent='Voice shop billing';
+  badge.textContent='⚠ Add AI Key';
+  badge.classList.add('warn');
  }
 }
 function read(){try{orders=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(orders))orders=[];}catch(e){orders=[];}}
@@ -162,7 +162,7 @@ function setOrderFilter(f){orderFilter=f;renderOrders();}
 function completeOrder(id){const o=orders.find(x=>x.id===id);if(!o)return;o.status='Completed';persist();renderAll();}
 function showInvoiceById(id){const o=orders.find(x=>x.id===id);if(o)showInvoice(o);}
 
-/* CLEAN MONOCHROME INVOICE (NO BLUE HEADER) */
+/* CLEAN WHITE INVOICE (NO BLUE HEADER) */
 function invoiceCanvas(o){
  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
  const W=900,pad=64,rowH=58,headerH=250,tableH=70+o.items.length*rowH,footerH=310;
@@ -265,7 +265,7 @@ function downloadInvoice(){if(!activeInvoice)return;invoiceCanvas(activeInvoice)
 async function shareInvoice(){if(!activeInvoice)return;const c=invoiceCanvas(activeInvoice);c.toBlob(async blob=>{const file=new File([blob],activeInvoice.invoice+'.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:activeInvoice.invoice,text:'Thank you for shopping!'});}catch(e){}}else{downloadInvoice();alert('Your browser cannot share image files directly. The invoice PNG has been downloaded; attach it in WhatsApp.');}},'image/png');}
 function shareOrder(id){const o=orders.find(x=>x.id===id);if(!o)return;const msg=`*${getSettings().shopName||'Order Receipt'}*\nInvoice: ${o.invoice}\nCustomer: ${o.customerName}\n${o.items.map(x=>`${x.width}x${x.height} · ${x.qty} × ${money(x.rate)} = ${money(x.total)}`).join('\n')}\nTotal: *${money(o.total)}*\nPaid: ${money(o.paid)}\nBalance: *${money(o.balance)}*`;const phone=o.phone?'91'+o.phone:'';window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`,'_blank');}
 
-/* DUAL VOICE ENGINE: 1) GEMINI AUDIO (IF KEY SET) OR 2) BILINGUAL PHONETIC PARSER */
+/* 100% GEMINI AI AUDIO ENGINE */
 function setVoiceMessage(msg){
  document.getElementById('voiceStatus').textContent=msg;
  const banner=document.getElementById('billingVoiceBanner');
@@ -276,20 +276,16 @@ function setVoiceMessage(msg){
 function setMicUI(active){
  listening=active;
  document.getElementById('micBtn').classList.toggle('listening',active);
- document.getElementById('billingMicBtn').textContent=active?'🛑 Stop & Fill':'🎙 Speak / Voice fill';
+ document.getElementById('billingMicBtn').textContent=active?'🛑 Stop & Fill':'🎙 Speak Order';
 }
 
-function toggleVoice(){
- const key=getSettings().geminiKey;
- if(key){
-  toggleGeminiVoice(key);
- }else{
-  toggleBrowserVoice();
+async function toggleVoice(){
+ const apiKey=getSettings().geminiKey;
+ if(!apiKey){
+  showSettings();
+  alert('Please paste your free Gemini API Key first so AI can understand Hindi + English voice.');
+  return;
  }
-}
-
-/* ENGINE A: GEMINI AI AUDIO (100% HINGLISH + HINDI + NUMBERS) */
-async function toggleGeminiVoice(apiKey){
  if(listening && mediaRecorder){
   mediaRecorder.stop();
   return;
@@ -302,18 +298,38 @@ async function toggleGeminiVoice(apiKey){
   mediaRecorder.onstop=async ()=>{
    stream.getTracks().forEach(t=>t.stop());
    setMicUI(false);
-   setVoiceMessage('AI samajh raha hai (Processing Hinglish voice)...');
+   setVoiceMessage('AI sun raha hai aur bill bana raha hai...');
    const blob=new Blob(audioChunks,{type:mediaRecorder.mimeType||'audio/webm'});
    const reader=new FileReader();
    reader.onloadend=async ()=>{
     const base64=reader.result.split(',')[1];
     try{
-     const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,{
+     const prompt=`You are an expert billing clerk for an Indian custom photo-framing shop. Listen carefully to the shopkeeper's voice recording. They may speak pure Hindi, English, or mixed Hinglish (including Hyderabadi Hindi), and may say numbers in either language (e.g., "barah by atharah", "do frame", "dhai sau rupaye", "paanch sau jama").
+
+Extract the order into strict JSON ONLY (no markdown, no explanation):
+{
+  "transcript": "what you heard in Roman Hindi/English",
+  "customerName": "",
+  "phone": "",
+  "paid": 0,
+  "notes": "",
+  "items": [
+    {"width": 0, "height": 0, "qty": 1, "rate": 0}
+  ]
+}
+
+Rules:
+- Convert all spoken numbers to standard digits.
+- "jama", "advance", "paid", "diya" means amount paid ("paid").
+- If rate is given as total for all pieces instead of per piece, divide by qty so "rate" is per single frame.
+- If a field is not mentioned, use "" for strings and 0 for numbers.`;
+
+     const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`,{
       method:'POST',
       headers:{'Content-Type':'application/json'},
       body:JSON.stringify({
        contents:[{parts:[
-        {text:`You are a billing assistant for an Indian photo frame shop. Listen to the shopkeeper speaking in Hindi, English, or mixed Hinglish. Extract the order details into strict JSON ONLY (no markdown, no backticks): {"customerName":"","phone":"","paid":0,"notes":"","items":[{"width":0,"height":0,"qty":1,"rate":0}]}. Convert all Hindi/English spoken numbers into digits. If a field is not mentioned, leave string empty or 0.`},
+        {text:prompt},
         {inlineData:{mimeType:blob.type||'audio/webm',data:base64}}
        ]}]
       })
@@ -323,7 +339,7 @@ async function toggleGeminiVoice(apiKey){
      const raw=data.candidates?.[0]?.content?.parts?.[0]?.text||'';
      const cleanJson=raw.replace(/```json|```/g,'').trim();
      const parsed=JSON.parse(cleanJson);
-     applyStructuredOrder(parsed,'AI Voice');
+     applyStructuredOrder(parsed);
     }catch(err){
      setVoiceMessage('AI Voice Error: '+err.message);
     }
@@ -332,172 +348,25 @@ async function toggleGeminiVoice(apiKey){
   };
   mediaRecorder.start();
   setMicUI(true);
-  setVoiceMessage('Listening (AI Mode)… Hindi ya English mein poora order bolein, phir Stop dabayein.');
+  setVoiceMessage('Listening… Hindi ya English mein poora order bolein, phir Stop dabayein.');
  }catch(err){
   setMicUI(false);
-  setVoiceMessage('Mic access blocked: '+err.message);
+  setVoiceMessage('Mic permission error: '+err.message);
  }
 }
 
-function applyStructuredOrder(data,sourceLabel){
+function applyStructuredOrder(data){
  go('billing');
  if(data.customerName)document.getElementById('customerName').value=data.customerName;
  if(data.phone)document.getElementById('customerPhone').value=String(data.phone).replace(/\D/g,'').slice(-10);
  if(data.paid>0)document.getElementById('amountPaid').value=data.paid;
  if(data.notes)document.getElementById('notes').value=data.notes;
- if(Array.isArray(data.items)&&data.items.length){
+ if(Array.isArray(data.items)&&data.items.length&&data.items.some(x=>x.width>0||x.height>0)){
   rows=data.items.map(it=>({width:it.width||'',height:it.height||'',qty:it.qty||1,rate:it.rate||''}));
   renderRows();
-  setVoiceMessage(`${sourceLabel}: ${rows.length} item(s) filled. Check & save!`);
+  setVoiceMessage(`AI Heard: "${data.transcript||''}" — ${rows.length} item(s) filled. Review & save!`);
  }else{
-  setVoiceMessage(`${sourceLabel}: Could not find frame size/rate. Please enter manually.`);
- }
-}
-
-/* ENGINE B: UPGRADED MULTI-ALTERNATIVE HINGLISH & PHONETIC PARSER (ZERO API KEY) */
-function normalizeHinglish(raw){
- // 1. Devanagari digits -> ASCII
- let s=raw.replace(/[०-९]/g,d=>'0123456789'['०१२३४५६७८९'.indexOf(d)]);
- s=' '+s.toLowerCase()+' ';
-
- // 2. Phonetic English mishearings + Hindi words -> Numbers & Separators
- const dictionary=[
-  [/\b(ek|एक|one|ache)\b/g,' 1 '],
-  [/\b(do|दो|two|too|though|doe)\b/g,' 2 '],
-  [/\b(teen|तीन|three|tree)\b/g,' 3 '],
-  [/\b(char|chaar|चार|four|for)\b/g,' 4 '],
-  [/\b(paanch|panch|पांच|पाँच|five|punch)\b/g,' 5 '],
-  [/\b(chhe|che|छह|छे|six|say|shay)\b/g,' 6 '],
-  [/\b(saat|sat|सात|seven|saath)\b/g,' 7 '],
-  [/\b(aath|ath|आठ|eight|art|at)\b/g,' 8 '],
-  [/\b(nau|no|नौ|nine|know|now)\b/g,' 9 '],
-  [/\b(das|dus|दस|ten|thus)\b/g,' 10 '],
-  [/\b(gyarah|ग्यारह|eleven)\b/g,' 11 '],
-  [/\b(barah|bara|बारह|twelve)\b/g,' 12 '],
-  [/\b(terah|तेरह|thirteen)\b/g,' 13 '],
-  [/\b(chaudah|चौदह|fourteen)\b/g,' 14 '],
-  [/\b(pandrah|पंद्रह|fifteen)\b/g,' 15 '],
-  [/\b(solah|सोलह|sixteen)\b/g,' 16 '],
-  [/\b(satrah|सत्रह|seventeen)\b/g,' 17 '],
-  [/\b(atharah|अठारह|eighteen)\b/g,' 18 '],
-  [/\b(bees|bis|बीस|twenty)\b/g,' 20 '],
-  [/\b(chabbis|छब्बीस|twenty six)\b/g,' 26 '],
-  [/\b(tees|tis|तीस|thirty)\b/g,' 30 '],
-  [/\b(chalis|चालीस|forty)\b/g,' 40 '],
-  [/\b(pachas|पचास|fifty)\b/g,' 50 '],
-  [/\b(sau|so|सौ|hundred)\b/g,' 100 '],
-  [/\b(dedh sau|डेढ़ सौ)\b/g,' 150 '],
-  [/\b(do sau|दो सौ)\b/g,' 200 '],
-  [/\b(dhai sau|ढाई सौ)\b/g,' 250 '],
-  [/\b(teen sau|तीन सौ)\b/g,' 300 '],
-  [/\b(char sau|चार सौ)\b/g,' 400 '],
-  [/\b(paanch sau|पांच सौ)\b/g,' 500 '],
-  [/\b(hazar|hazaar|हजार|हज़ार|thousand)\b/g,' 1000 '],
-  // Separators ("by" misheard as bhai, buy, bye, baye, into, guna)
-  [/(\d)\s*(?:by|bhai|buy|bye|baye|बाय|x|×|\*|into|इनटू|गुणा|cross)\s*(\d)/g,'$1 by $2'],
-  // Hindi units
-  [/(?:फ्रेम|फ्रेम्स|पीस|रुपये|रुपए|का|के|की)/g,' ']
- ];
-
- dictionary.forEach(([regex,rep])=>{s=s.replace(regex,rep);});
- // Combine compound Hindi numbers like "2 100" -> "200", "1 100 50" -> "150"
- s=s.replace(/\b([1-9])\s+100\s+([1-9]\d)\b/g,(_,h,t)=>String(Number(h)*100+Number(t)));
- s=s.replace(/\b([1-9])\s+100\b/g,(_,h)=>String(Number(h)*100));
- return s.replace(/\s+/g,' ').trim();
-}
-
-function extractFromText(rawText){
- const text=normalizeHinglish(rawText);
- const nameMatch=(rawText.match(/(?:customer(?: name)?|naam|name|नाम)\s*(?:is|:|hai|है|pe|par)?\s*([^\d,]+)/i)||[]);
- const customerName=nameMatch[1]?nameMatch[1].trim().split(/\s+/).slice(0,2).join(' '):'';
- const compactDigits=text.replace(/(\d)\s+(?=\d)/g,'$1');
- const phone=(compactDigits.match(/\b[6-9]\d{9}\b/)||[])[0]||'';
-
- const items=[];
- const strict=/(\d+(?:\.\d+)?)\s*by\s*(\d+(?:\.\d+)?)\D{0,35}?(\d+)\D{0,35}?(\d+(?:\.\d+)?)/g;
- let m;
- while((m=strict.exec(text))!==null){
-  items.push({width:m[1],height:m[2],qty:m[3],rate:m[4]});
- }
- return {customerName,phone,items,normalized:text};
-}
-
-function toggleBrowserVoice(){
- if(listening){recognition?.stop();return;}
- const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!SR){
-  setVoiceMessage('Browser voice not supported. Add a free Gemini API key in Settings for universal voice.');
-  return;
- }
- recognition=new SR();
- // hi-IN + maxAlternatives=5 captures Hindi AND Indian English accents far better than en-IN alone
- recognition.lang='hi-IN';
- recognition.maxAlternatives=5;
- recognition.continuous=true;
- recognition.interimResults=true;
- let finalAlternatives=[];
- let bestTranscript='';
-
- recognition.onstart=()=>{
-  setMicUI(true);
-  setVoiceMessage('Sun raha hoon… Hindi ya English mein bolein (e.g. "12 by 18 ke 4 frame 250 rupaye").');
- };
-
- recognition.onresult=e=>{
-  let interim='';
-  for(let i=e.resultIndex;i<e.results.length;i++){
-   if(e.results[i].isFinal){
-    const alts=[];
-    for(let a=0;a<e.results[i].length;a++)alts.push(e.results[i][a].transcript);
-    finalAlternatives.push(alts);
-    bestTranscript+=alts[0]+' ';
-   }else{
-    interim+=e.results[i][0].transcript;
-   }
-  }
-  setVoiceMessage('Suna: '+(bestTranscript+interim));
- };
-
- recognition.onerror=e=>{
-  setMicUI(false);
-  setVoiceMessage('Mic error ('+e.error+'). Check mic permission or add a free Gemini API key in Settings.');
- };
-
- recognition.onend=()=>{
-  setMicUI(false);
-  if(!finalAlternatives.length)return;
-
-  // Test all speech recognition alternatives to find the one that yields valid frame items
-  let bestResult=null;
-  const candidateStrings=[bestTranscript.trim()];
-  if(finalAlternatives[0]){
-   finalAlternatives[0].forEach(alt=>candidateStrings.push(alt));
-  }
-
-  for(const cand of candidateStrings){
-   const parsed=extractFromText(cand);
-   if(parsed.items.length){
-    bestResult={...parsed,raw:cand};
-    break;
-   }
-  }
-
-  if(bestResult){
-   applyStructuredOrder(bestResult,`Voice ("${bestResult.raw}")`);
-  }else{
-   const fallback=extractFromText(bestTranscript.trim());
-   go('billing');
-   if(fallback.customerName)document.getElementById('customerName').value=fallback.customerName;
-   if(fallback.phone)document.getElementById('customerPhone').value=fallback.phone;
-   setVoiceMessage(`Suna: "${bestTranscript.trim()}" → Samjha: "${fallback.normalized}". Numbers clear nahi the, kripya manually check karein (ya Settings mein free Gemini API key daalein).`);
-  }
- };
-
- try{
-  recognition.start();
- }catch(err){
-  setMicUI(false);
-  setVoiceMessage('Mic error: '+err.message);
+  setVoiceMessage(`AI Heard: "${data.transcript||'Nothing clear'}" — Frame dimensions not detected. Please try again.`);
  }
 }
 
