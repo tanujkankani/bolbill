@@ -45,7 +45,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-
  <div class="card" style="margin-top:16px">
   <div class="section-head"><h2>Quick AI billing</h2><button class="btn-primary" onclick="go('billing')">+ New bill</button></div>
   <div class="voice">
-   <div><h2>Boliye (Speak Order)</h2><p>Hindi, English ya mix mein bolein: “Ramesh ke naam 12 by 18 ke 4 frame, 250 rate, 500 jama”</p></div>
+   <div><h2>Boliye (Speak Order)</h2><p>Ek ya multiple items bolein: “12 by 18 ke 2 frame 300 rate, aur 8 by 10 ke 4 frame 150 rate”</p></div>
    <button class="mic" id="micBtn" onclick="toggleVoice()" aria-label="Start AI voice billing">🎙</button>
   </div>
   <div id="voiceStatus" class="transcript">Mic dabayein aur poora order bolein. Bolne ke baad dubara dabayein.</div>
@@ -56,7 +56,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-
 
 <section id="billing" class="view">
  <div class="card">
-  <div class="section-head"><h2>Create a bill</h2><button class="btn-primary" id="billingMicBtn" onclick="toggleVoice()">🎙 Speak Order</button></div>
+  <div class="section-head"><h2>Create a bill</h2><button class="btn-primary" id="billingMicBtn" onclick="toggleVoice()">🎙 Speak / Add Items</button></div>
   <div id="billingVoiceBanner" class="transcript hidden" style="margin-bottom:14px"></div>
   <div class="two">
    <div class="field"><label>Customer name</label><input id="customerName" placeholder="Customer name"></div>
@@ -139,17 +139,31 @@ function go(id){document.querySelectorAll('.view').forEach(v=>v.classList.toggle
 document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>go(t.dataset.view)));
 function addItem(item={width:'',height:'',qty:1,rate:''}){rows.push({...item});renderRows();}
 function renderRows(){const body=document.getElementById('itemRows');body.innerHTML=rows.map((r,i)=>`<tr>
-<td><input aria-label="Width" type="number" min="0.1" step="any" value="${safe(r.width)}" onchange="changeItem(${i},'width',this.value)" placeholder="W"></td>
-<td><input aria-label="Height" type="number" min="0.1" step="any" value="${safe(r.height)}" onchange="changeItem(${i},'height',this.value)" placeholder="H"></td>
-<td><input aria-label="Quantity" type="number" min="1" step="1" value="${safe(r.qty)}" onchange="changeItem(${i},'qty',this.value)"></td>
-<td><input aria-label="Rate" type="number" min="0" step="0.01" value="${safe(r.rate)}" onchange="changeItem(${i},'rate',this.value)" placeholder="₹"></td>
+<td><input aria-label="Width" type="number" min="0.1" step="any" value="${safe(r.width)}" oninput="changeItem(${i},'width',this.value)" placeholder="W"></td>
+<td><input aria-label="Height" type="number" min="0.1" step="any" value="${safe(r.height)}" oninput="changeItem(${i},'height',this.value)" placeholder="H"></td>
+<td><input aria-label="Quantity" type="number" min="1" step="1" value="${safe(r.qty)}" oninput="changeItem(${i},'qty',this.value)"></td>
+<td><input aria-label="Rate" type="number" min="0" step="0.01" value="${safe(r.rate)}" oninput="changeItem(${i},'rate',this.value)" placeholder="₹"></td>
 <td id="rowtotal${i}">${money((Number(r.qty)||0)*(Number(r.rate)||0))}</td><td><button class="remove" onclick="removeItem(${i})">×</button></td></tr>`).join('');updateTotals();}
 function changeItem(i,k,v){rows[i][k]=v;updateTotals();}
-function removeItem(i){rows.splice(i,1);renderRows();}
+function removeItem(i){rows.splice(i,1);if(!rows.length)addItem();else renderRows();}
 function sum(){return rows.reduce((s,r)=>s+(Number(r.qty)||0)*(Number(r.rate)||0),0);}
 function updateTotals(){rows.forEach((r,i)=>{const el=document.getElementById('rowtotal'+i);if(el)el.textContent=money((Number(r.qty)||0)*(Number(r.rate)||0));});const total=sum(),paid=Number(document.getElementById('amountPaid').value)||0;document.getElementById('subtotal').textContent=money(total);document.getElementById('paidLabel').textContent=money(paid);document.getElementById('balance').textContent=money(total-paid);}
 function resetBill(){if(!confirm('Clear the current bill?'))return;resetFormAfterSave();}
-function collectDraft(){const name=document.getElementById('customerName').value.trim()||'Walk-in Customer';const phone=document.getElementById('customerPhone').value.replace(/\D/g,'');const items=rows.map(r=>({width:Number(r.width),height:Number(r.height),qty:Number(r.qty),rate:Number(r.rate),total:Number(r.qty)*Number(r.rate)}));if(!items.length||items.some(x=>!(x.width>0&&x.height>0&&Number.isInteger(x.qty)&&x.qty>0&&Number.isFinite(x.rate)&&x.rate>=0)))throw Error('Check every item: width and height must be positive, quantity a positive whole number, and rate zero or more.');if(phone&&phone.length!==10)throw Error('Enter a valid 10-digit phone number.');const total=items.reduce((s,x)=>s+x.total,0),paid=Number(document.getElementById('amountPaid').value);if(!Number.isFinite(paid)||paid<0||paid>total)throw Error('Amount paid must be between zero and the grand total.');return {customerName:name,phone,items,total,paid,balance:total-paid,orderDate:document.getElementById('orderDate').value||today(),deliveryDate:document.getElementById('deliveryDate').value,notes:document.getElementById('notes').value.trim()};}
+
+function collectDraft(){
+ const name=document.getElementById('customerName').value.trim()||'Walk-in Customer';
+ const phone=document.getElementById('customerPhone').value.replace(/\D/g,'');
+ // Ignore completely blank rows if at least one valid row exists
+ const nonEmpty=rows.filter(r=>String(r.width).trim()!==''||String(r.height).trim()!==''||String(r.rate).trim()!=='');
+ const sourceRows=nonEmpty.length?nonEmpty:rows;
+ const items=sourceRows.map(r=>({width:Number(r.width),height:Number(r.height),qty:Number(r.qty),rate:Number(r.rate),total:Number(r.qty)*Number(r.rate)}));
+ if(!items.length||items.some(x=>!(x.width>0&&x.height>0&&Number.isInteger(x.qty)&&x.qty>0&&Number.isFinite(x.rate)&&x.rate>=0)))throw Error('Check every item: width and height must be positive, quantity a positive whole number, and rate zero or more.');
+ if(phone&&phone.length!==10)throw Error('Enter a valid 10-digit phone number.');
+ const total=items.reduce((s,x)=>s+x.total,0),paid=Number(document.getElementById('amountPaid').value);
+ if(!Number.isFinite(paid)||paid<0||paid>total)throw Error('Amount paid must be between zero and the grand total.');
+ return {customerName:name,phone,items,total,paid,balance:total-paid,orderDate:document.getElementById('orderDate').value||today(),deliveryDate:document.getElementById('deliveryDate').value,notes:document.getElementById('notes').value.trim()};
+}
+
 function saveBill(){try{draft=collectDraft();document.getElementById('reviewContent').innerHTML=`<p><b>${safe(draft.customerName)}</b> · ${safe(draft.phone||'No phone')}</p><table class="items"><tr><th>Size</th><th>Qty</th><th>Rate</th><th>Total</th></tr>${draft.items.map(x=>`<tr><td>${x.width} × ${x.height}</td><td>${x.qty}</td><td>${money(x.rate)}</td><td>${money(x.total)}</td></tr>`).join('')}</table><p class="total-line grand"><span>Grand total</span><b>${money(draft.total)}</b></p><p class="total-line"><span>Paid</span><b>${money(draft.paid)}</b></p><p class="total-line"><span>Balance</span><b>${money(draft.balance)}</b></p>`;document.getElementById('reviewModal').classList.add('open');}catch(e){alert(e.message);}}
 function closeReview(){document.getElementById('reviewModal').classList.remove('open');}
 function nextInvoice(){return 'INV-'+Date.now().toString().slice(-8)+'-'+Math.floor(Math.random()*90+10);}
@@ -174,227 +188,4 @@ function invoiceCanvas(o){
  ctx.lineWidth=3;
  roundRect(ctx,24,24,W-48,canvas.height-48,16,false,true);
 
- const shopTitle=(getSettings().shopName||'ESTIMATE / BILL').toUpperCase();
- ctx.fillStyle='#111827';
- ctx.font='bold 34px Arial';
- ctx.fillText(shopTitle,pad,90);
-
- ctx.fillStyle='#4b5563';
- ctx.font='19px Arial';
- ctx.fillText('Thank you for shopping with us!',pad,124);
-
- ctx.strokeStyle='#111827';
- ctx.lineWidth=2;
- ctx.beginPath();ctx.moveTo(pad,148);ctx.lineTo(W-pad,148);ctx.stroke();
-
- ctx.fillStyle='#111827';
- ctx.font='bold 22px Arial';
- ctx.fillText(o.invoice,pad,186);
- ctx.font='19px Arial';
- ctx.fillStyle='#374151';
- ctx.fillText('Date: '+o.orderDate,pad,220);
- ctx.fillText('Customer: '+o.customerName,pad+360,220);
-
- let y=headerH+25;
- ctx.fillStyle='#4b5563';
- ctx.font='bold 16px Arial';
- ctx.fillText('FRAME SIZE',pad,y);
- ctx.fillText('QTY',420,y);
- ctx.fillText('RATE',530,y);
- ctx.fillText('AMOUNT',690,y);
- y+=24;
- ctx.strokeStyle='#9ca3af';
- ctx.lineWidth=1.5;
- ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(W-pad,y);ctx.stroke();
-
- o.items.forEach(it=>{
-  y+=42;
-  ctx.fillStyle='#111827';
-  ctx.font='20px Arial';
-  ctx.fillText(`${it.width} × ${it.height}`,pad,y);
-  ctx.fillText(String(it.qty),420,y);
-  ctx.fillText('Rs. '+Number(it.rate).toFixed(2),530,y);
-  ctx.font='bold 20px Arial';
-  ctx.fillText('Rs. '+Number(it.total).toFixed(2),690,y);
-  ctx.strokeStyle='#e5e7eb';
-  ctx.lineWidth=1;
-  ctx.beginPath();ctx.moveTo(pad,y+17);ctx.lineTo(W-pad,y+17);ctx.stroke();
- });
-
- y+=75;
- ctx.strokeStyle='#111827';
- ctx.lineWidth=2;
- ctx.beginPath();ctx.moveTo(pad,y-35);ctx.lineTo(W-pad,y-35);ctx.stroke();
-
- ctx.fillStyle='#374151';
- ctx.font='bold 20px Arial';
- ctx.fillText('GRAND TOTAL',pad,y);
- ctx.fillStyle='#111827';
- ctx.font='bold 34px Arial';
- ctx.fillText('Rs. '+o.total.toFixed(2),660,y);
-
- y+=52;
- ctx.fillStyle='#374151';
- ctx.font='20px Arial';
- ctx.fillText('Amount paid: Rs. '+o.paid.toFixed(2),pad,y);
- y+=36;
- ctx.fillText('Balance due: Rs. '+o.balance.toFixed(2),pad,y);
- if(o.deliveryDate){y+=36;ctx.fillText('Delivery date: '+o.deliveryDate,pad,y);}
- if(o.phone){y+=36;ctx.fillText('Phone: '+o.phone,pad,y);}
- if(o.notes){y+=36;ctx.fillText('Note: '+o.notes.slice(0,75),pad,y);}
-
- ctx.fillStyle='#6b7280';
- ctx.font='18px Arial';
- ctx.textAlign='center';
- ctx.fillText('We appreciate your business!',W/2,canvas.height-55);
- ctx.textAlign='left';
- return canvas;
-}
-
-function roundRect(ctx,x,y,w,h,r,fill,stroke){
- ctx.beginPath();
- ctx.roundRect(x,y,w,h,r);
- if(fill)ctx.fill();
- if(stroke)ctx.stroke();
-}
-
-function showInvoice(o){activeInvoice=o;const c=invoiceCanvas(o);document.getElementById('invoicePreview').src=c.toDataURL('image/png');document.getElementById('invoiceModal').classList.add('open');}
-function closeInvoice(){document.getElementById('invoiceModal').classList.remove('open');}
-function downloadInvoice(){if(!activeInvoice)return;invoiceCanvas(activeInvoice).toBlob(blob=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=activeInvoice.invoice+'.png';a.click();URL.revokeObjectURL(a.href);});}
-async function shareInvoice(){if(!activeInvoice)return;const c=invoiceCanvas(activeInvoice);c.toBlob(async blob=>{const file=new File([blob],activeInvoice.invoice+'.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:activeInvoice.invoice,text:'Thank you for shopping!'});}catch(e){}}else{downloadInvoice();alert('Your browser cannot share image files directly. The invoice PNG has been downloaded; attach it in WhatsApp.');}},'image/png');}
-function shareOrder(id){const o=orders.find(x=>x.id===id);if(!o)return;const msg=`*${getSettings().shopName||'Order Receipt'}*\nInvoice: ${o.invoice}\nCustomer: ${o.customerName}\n${o.items.map(x=>`${x.width}x${x.height} · ${x.qty} × ${money(x.rate)} = ${money(x.total)}`).join('\n')}\nTotal: *${money(o.total)}*\nPaid: ${money(o.paid)}\nBalance: *${money(o.balance)}*`;const phone=o.phone?'91'+o.phone:'';window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`,'_blank');}
-
-/* GROQ WHISPER-LARGE-V3 + LLAMA-3.3-70B VOICE ENGINE */
-function setVoiceMessage(msg){
- document.getElementById('voiceStatus').textContent=msg;
- const banner=document.getElementById('billingVoiceBanner');
- banner.textContent=msg;
- banner.classList.remove('hidden');
-}
-
-function setMicUI(active){
- listening=active;
- document.getElementById('micBtn').classList.toggle('listening',active);
- document.getElementById('billingMicBtn').textContent=active?'🛑 Stop & Fill':'🎙 Speak Order';
-}
-
-async function toggleVoice(){
- const apiKey=(getSettings().groqKey||'').replace(/^Gsk_/,'gsk_').trim();
- if(!apiKey){
-  showSettings();
-  alert('Please paste your free Groq API Key (gsk_...) first.');
-  return;
- }
- if(listening && mediaRecorder){
-  mediaRecorder.stop();
-  return;
- }
- try{
-  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
-  audioChunks=[];
-  mediaRecorder=new MediaRecorder(stream);
-  mediaRecorder.ondataavailable=e=>{if(e.data.size>0)audioChunks.push(e.data);};
-  mediaRecorder.onstop=async ()=>{
-   stream.getTracks().forEach(t=>t.stop());
-   setMicUI(false);
-   setVoiceMessage('Whisper AI sun raha hai...');
-   try{
-    const blob=new Blob(audioChunks,{type:mediaRecorder.mimeType||'audio/webm'});
-    if(blob.size<500)throw new Error('Recording too short. Speak clearly and then tap Stop.');
-
-    const formData=new FormData();
-    formData.append('file',blob,'order.webm');
-    formData.append('model','whisper-large-v3');
-    formData.append('prompt','Photo frame shop order in Hindi and English. Sizes like 12 by 18, 8 by 10, quantity, rate in rupees, jama, advance, customer name.');
-
-    const sttRes=await fetch('https://api.groq.com/openai/v1/audio/transcriptions',{
-     method:'POST',
-     headers:{'Authorization':'Bearer '+apiKey},
-     body:formData
-    });
-    const sttTextRaw=await sttRes.text();
-    if(!sttRes.ok)throw new Error('Whisper Error ('+sttRes.status+'): '+sttTextRaw);
-    const sttData=JSON.parse(sttTextRaw);
-    const transcript=(sttData.text||'').trim();
-    if(!transcript)throw new Error('No speech detected in audio.');
-
-    setVoiceMessage('Heard: "'+transcript+'" — Bill bana raha hoon...');
-
-    const llmRes=await fetch('https://api.groq.com/openai/v1/chat/completions',{
-     method:'POST',
-     headers:{
-      'Authorization':'Bearer '+apiKey,
-      'Content-Type':'application/json'
-     },
-     body:JSON.stringify({
-      model:'llama-3.3-70b-versatile',
-      temperature:0,
-      response_format:{type:'json_object'},
-      messages:[
-       {role:'system',content:'You extract photo-framing shop orders from Hinglish/Hindi/English transcripts into strict JSON: {"customerName":"","phone":"","paid":0,"notes":"","items":[{"width":0,"height":0,"qty":1,"rate":0}]}. Convert all Hindi/English number words to digits. "jama/advance/diya" = paid. If rate is given as total for multiple pieces, divide by qty so rate is per piece.'},
-       {role:'user',content:transcript}
-      ]
-     })
-    });
-    const llmTextRaw=await llmRes.text();
-    if(!llmRes.ok)throw new Error('Parser Error ('+llmRes.status+'): '+llmTextRaw);
-    const llmData=JSON.parse(llmTextRaw);
-    const content=llmData.choices?.[0]?.message?.content||'{}';
-    const parsed=JSON.parse(content);
-    parsed.transcript=transcript;
-    applyStructuredOrder(parsed);
-   }catch(err){
-    setVoiceMessage('Voice Error: '+err.message);
-   }
-  };
-  mediaRecorder.start();
-  setMicUI(true);
-  setVoiceMessage('Listening… Hindi ya English mein poora order bolein, phir Stop dabayein.');
- }catch(err){
-  setMicUI(false);
-  setVoiceMessage('Mic permission error: '+err.message);
- }
-}
-
-function applyStructuredOrder(data){
- go('billing');
- if(data.customerName)document.getElementById('customerName').value=data.customerName;
- if(data.phone)document.getElementById('customerPhone').value=String(data.phone).replace(/\D/g,'').slice(-10);
- if(data.paid>0)document.getElementById('amountPaid').value=data.paid;
- if(data.notes)document.getElementById('notes').value=data.notes;
- if(Array.isArray(data.items)&&data.items.length&&data.items.some(x=>x.width>0||x.height>0)){
-  rows=data.items.map(it=>({width:it.width||'',height:it.height||'',qty:it.qty||1,rate:it.rate||''}));
-  renderRows();
-  setVoiceMessage(`Heard: "${data.transcript||''}" — ${rows.length} item(s) filled!`);
- }else{
-  setVoiceMessage(`Heard: "${data.transcript||'Nothing clear'}" — Could not detect frame size/rate.`);
- }
-}
-
-function showSettings(){
- const s=getSettings();
- document.getElementById('shopName').value=s.shopName||'';
- document.getElementById('groqKey').value=s.groqKey||'';
- document.getElementById('settingsModal').classList.add('open');
-}
-function hideSettings(){document.getElementById('settingsModal').classList.remove('open');}
-function saveSettings(){
- const cleanKey=document.getElementById('groqKey').value.trim().replace(/^Gsk_/,'gsk_');
- localStorage.setItem(SETTINGS,JSON.stringify({
-  shopName:document.getElementById('shopName').value.trim(),
-  groqKey:cleanKey
- }));
- applyShopBranding();
- hideSettings();
-}
-function exportBackup(){const blob=new Blob([JSON.stringify(orders,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='bolbill-orders-backup.json';a.click();URL.revokeObjectURL(a.href);}
-window.addEventListener('error',e=>{const d=document.createElement('div');d.className='notice';d.textContent='The app encountered an error: '+e.message;document.querySelector('.app').prepend(d);});
-
-read();
-applyShopBranding();
-document.getElementById('orderDate').value=today();
-addItem();
-renderAll();
-</script>
-</body>
-</html>
+ const shopTitle=(getSettings().shopName||'ESTIMATE / BILL').toUpper
