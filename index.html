@@ -63,7 +63,7 @@ button{cursor:pointer;border:0;border-radius:12px;padding:11px 15px;font-weight:
 <body>
 <div class="app">
 <header class="top">
- <div class="brand"><div class="logo">🎙</div><div><h1 id="headerShopTitle">BolBill</h1><p>AI Voice Billing v4</p></div></div>
+ <div class="brand"><div class="logo">🎙</div><div><h1 id="headerShopTitle">BolBill</h1><p>AI Voice Billing v5</p></div></div>
  <div class="actions"><span class="pill" id="engineBadge">● AI Ready</span><button type="button" class="btn-light" onclick="showSettings()">Settings</button></div>
 </header>
 
@@ -99,7 +99,7 @@ button{cursor:pointer;border:0;border-radius:12px;padding:11px 15px;font-weight:
   <div id="billingVoiceBanner" class="transcript hidden" style="margin-bottom:12px"></div>
   <div class="two">
    <div class="field"><label>Customer name</label><input id="customerName" placeholder="Customer name"></div>
-   <div class="field"><label>Phone number</label><input id="customerPhone" inputmode="numeric" maxlength="10" placeholder="10-digit mobile"></div>
+   <div class="field"><label>Phone number (+91 or 10 digits)</label><input id="customerPhone" inputmode="tel" placeholder="+91 98490 12345" onblur="this.value=cleanPhone(this.value)"></div>
   </div>
   <div class="two">
    <div class="field"><label>Order date</label><input id="orderDate" type="date"></div>
@@ -135,7 +135,7 @@ button{cursor:pointer;border:0;border-radius:12px;padding:11px 15px;font-weight:
 <section id="orders" class="view">
  <div class="card">
   <div class="section-head"><h2>Order history</h2><button type="button" class="btn-primary" onclick="go('billing')">+ New bill</button></div>
-  <div class="field"><input id="orderSearch" placeholder="Search customer or invoice..." oninput="renderOrders()"></div>
+  <div class="field"><input id="orderSearch" placeholder="Search customer, phone or invoice..." oninput="renderOrders()"></div>
   <div id="ordersList"></div>
  </div>
 </section>
@@ -157,7 +157,11 @@ button{cursor:pointer;border:0;border-radius:12px;padding:11px 15px;font-weight:
 <div class="modal" id="invoiceModal"><div class="modal-box">
  <div class="section-head"><h2>Invoice Ready</h2><button type="button" class="btn-light" onclick="closeInvoice()">✕</button></div>
  <img id="invoicePreview" style="width:100%;border:1px solid #cbd5e1;border-radius:10px">
- <div class="actions" style="margin-top:12px"><button type="button" class="btn-primary" onclick="downloadInvoice()">Download PNG</button><button type="button" class="btn-light" onclick="shareInvoice()">Share</button></div>
+ <div class="actions" style="margin-top:12px">
+  <button type="button" class="btn-green" id="directWaBtn" onclick="openDirectWhatsApp()">Send on WhatsApp</button>
+  <button type="button" class="btn-primary" onclick="downloadInvoice()">Download PNG</button>
+  <button type="button" class="btn-light" onclick="shareInvoiceImage()">Share Image</button>
+ </div>
 </div></div>
 
 <script>
@@ -170,6 +174,15 @@ function today(){return new Date().toISOString().slice(0,10);}
 function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function getSettings(){try{return JSON.parse(localStorage.getItem(SETTINGS)||'{}');}catch(e){return {};}}
 function getApiKey(){return (getSettings().groqKey||DEFAULT_KEY).replace(/^Gsk_/,'gsk_').trim();}
+
+/* NORMALIZE +91, SPACES, DASHES, OR LEADING 0 INTO CLEAN 10-DIGIT MOBILE NUMBER */
+function cleanPhone(raw){
+ let d=String(raw||'').replace(/\D/g,'');
+ if(d.length===12 && d.startsWith('91'))d=d.slice(2);
+ else if(d.length===11 && d.startsWith('0'))d=d.slice(1);
+ else if(d.length>10)d=d.slice(-10);
+ return d;
+}
 
 function applyShopBranding(){
  const s=getSettings();
@@ -237,12 +250,13 @@ function resetFormAfterSave(){
 
 function collectDraft(){
  const name=document.getElementById('customerName').value.trim()||'Walk-in Customer';
- const phone=document.getElementById('customerPhone').value.replace(/\D/g,'');
+ const phone=cleanPhone(document.getElementById('customerPhone').value);
+ document.getElementById('customerPhone').value=phone;
  const nonEmpty=rows.filter(r=>String(r.width).trim()!==''||String(r.height).trim()!==''||String(r.rate).trim()!=='');
  const source=nonEmpty.length?nonEmpty:rows;
  const items=source.map(r=>({width:Number(r.width),height:Number(r.height),qty:Number(r.qty),rate:Number(r.rate),total:Number(r.qty)*Number(r.rate)}));
  if(!items.length||items.some(x=>!(x.width>0&&x.height>0&&Number.isInteger(x.qty)&&x.qty>0&&Number.isFinite(x.rate)&&x.rate>=0)))throw Error('Please enter valid Width, Height, Qty, and Rate.');
- if(phone&&phone.length!==10)throw Error('Phone must be 10 digits.');
+ if(phone&&phone.length!==10)throw Error('Please enter a valid 10-digit Indian mobile number.');
  const total=items.reduce((s,x)=>s+x.total,0), paid=Number(document.getElementById('amountPaid').value);
  if(!Number.isFinite(paid)||paid<0||paid>total)throw Error('Invalid amount paid.');
  return {customerName:name,phone,items,total,paid,balance:total-paid,orderDate:document.getElementById('orderDate').value||today(),deliveryDate:document.getElementById('deliveryDate').value,notes:document.getElementById('notes').value.trim()};
@@ -251,7 +265,7 @@ function collectDraft(){
 function saveBill(){
  try{
   draft=collectDraft();
-  document.getElementById('reviewContent').innerHTML=`<p><b>${safe(draft.customerName)}</b></p><table class="items"><tr><th>Size</th><th>Qty</th><th>Rate</th><th>Total</th></tr>${draft.items.map(x=>`<tr><td>${x.width}×${x.height}</td><td>${x.qty}</td><td>${money(x.rate)}</td><td>${money(x.total)}</td></tr>`).join('')}</table><p class="total-line grand"><span>Total</span><b>${money(draft.total)}</b></p>`;
+  document.getElementById('reviewContent').innerHTML=`<p><b>${safe(draft.customerName)}</b>${draft.phone?' · +91 '+safe(draft.phone):''}</p><table class="items"><tr><th>Size</th><th>Qty</th><th>Rate</th><th>Total</th></tr>${draft.items.map(x=>`<tr><td>${x.width}×${x.height}</td><td>${x.qty}</td><td>${money(x.rate)}</td><td>${money(x.total)}</td></tr>`).join('')}</table><p class="total-line grand"><span>Total</span><b>${money(draft.total)}</b></p>`;
   document.getElementById('reviewModal').classList.add('open');
  }catch(e){alert(e.message);}
 }
@@ -277,12 +291,12 @@ function renderAll(){
 }
 
 function orderHTML(o){
- return `<div class="order"><div class="order-top"><b>${safe(o.customerName)} · ${safe(o.invoice)}</b><span class="badge ${o.status}">${o.status}</span></div><div style="margin:6px 0"><b>${money(o.total)}</b> (Due: ${money(o.balance)})</div><div class="actions"><button type="button" class="btn-light" onclick="showInvoiceById('${o.id}')">Bill PNG</button><button type="button" class="btn-light" onclick="shareOrder('${o.id}')">WhatsApp</button>${o.status==='Pending'?`<button type="button" class="btn-green" onclick="completeOrder('${o.id}')">Done</button>`:''}</div></div>`;
+ return `<div class="order"><div class="order-top"><b>${safe(o.customerName)} · ${safe(o.invoice)}</b><span class="badge ${o.status}">${o.status}</span></div><div style="margin:6px 0"><b>${money(o.total)}</b> (Due: ${money(o.balance)})${o.phone?' · +91 '+safe(o.phone):''}</div><div class="actions"><button type="button" class="btn-light" onclick="showInvoiceById('${o.id}')">Bill PNG</button><button type="button" class="btn-light" onclick="shareOrder('${o.id}')">WhatsApp</button>${o.status==='Pending'?`<button type="button" class="btn-green" onclick="completeOrder('${o.id}')">Done</button>`:''}</div></div>`;
 }
 
 function renderOrders(){
  const q=(document.getElementById('orderSearch')?.value||'').toLowerCase();
- const list=orders.filter(o=>`${o.customerName} ${o.invoice}`.toLowerCase().includes(q));
+ const list=orders.filter(o=>`${o.customerName} ${o.invoice} ${o.phone||''}`.toLowerCase().includes(q));
  document.getElementById('ordersList').innerHTML=list.map(orderHTML).join('')||'<p style="color:#64748b">No orders found.</p>';
 }
 
@@ -300,7 +314,7 @@ function invoiceCanvas(o){
  ctx.font='18px Arial';ctx.fillStyle='#4b5563';ctx.fillText('Thank you for your business!',pad,110);
  ctx.beginPath();ctx.moveTo(pad,130);ctx.lineTo(W-pad,130);ctx.stroke();
  ctx.fillStyle='#111827';ctx.font='bold 20px Arial';ctx.fillText(o.invoice,pad,165);
- ctx.font='18px Arial';ctx.fillText('Date: '+o.orderDate+'   Customer: '+o.customerName,pad,195);
+ ctx.font='18px Arial';ctx.fillText('Date: '+o.orderDate+'   Customer: '+o.customerName+(o.phone?' (+91 '+o.phone+')':''),pad,195);
  let y=240;
  ctx.font='bold 16px Arial';ctx.fillStyle='#4b5563';
  ctx.fillText('SIZE',pad,y);ctx.fillText('QTY',360,y);ctx.fillText('RATE',460,y);ctx.fillText('TOTAL',610,y);
@@ -318,10 +332,25 @@ function invoiceCanvas(o){
  return c;
 }
 
-function showInvoice(o){activeInvoice=o;document.getElementById('invoicePreview').src=invoiceCanvas(o).toDataURL('image/png');document.getElementById('invoiceModal').classList.add('open');}
+function buildWhatsAppURL(o){
+ const msg=`*${getSettings().shopName||'Bill'}*\n${o.invoice} - ${o.customerName}\n`+o.items.map(x=>`${x.width}x${x.height} (${x.qty} pcs @ ₹${x.rate}) = ₹${x.total}`).join('\n')+`\n*Total: ₹${o.total}*\nPaid: ₹${o.paid} | Due: *₹${o.balance}*`;
+ const num=cleanPhone(o.phone);
+ return num?`https://api.whatsapp.com/send?phone=91${num}&text=${encodeURIComponent(msg)}`:`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`;
+}
+
+function showInvoice(o){
+ activeInvoice=o;
+ document.getElementById('invoicePreview').src=invoiceCanvas(o).toDataURL('image/png');
+ const waBtn=document.getElementById('directWaBtn');
+ const num=cleanPhone(o.phone);
+ waBtn.textContent=num?`WhatsApp (+91 ${num})`:'Share on WhatsApp';
+ document.getElementById('invoiceModal').classList.add('open');
+}
+
 function closeInvoice(){document.getElementById('invoiceModal').classList.remove('open');}
+function openDirectWhatsApp(){if(activeInvoice)window.open(buildWhatsAppURL(activeInvoice),'_blank');}
 function downloadInvoice(){if(!activeInvoice)return;const a=document.createElement('a');a.href=invoiceCanvas(activeInvoice).toDataURL('image/png');a.download=activeInvoice.invoice+'.png';a.click();}
-async function shareInvoice(){
+async function shareInvoiceImage(){
  if(!activeInvoice)return;
  invoiceCanvas(activeInvoice).toBlob(async blob=>{
   const file=new File([blob],activeInvoice.invoice+'.png',{type:'image/png'});
@@ -330,9 +359,8 @@ async function shareInvoice(){
  });
 }
 function shareOrder(id){
- const o=orders.find(x=>x.id===id);if(!o)return;
- const msg=`*${getSettings().shopName||'Bill'}*\n${o.invoice} - ${o.customerName}\n`+o.items.map(x=>`${x.width}x${x.height} (${x.qty} pcs @ ₹${x.rate}) = ₹${x.total}`).join('\n')+`\n*Total: ₹${o.total}* | Due: ₹${o.balance}`;
- window.open(`https://wa.me/${o.phone?'91'+o.phone:''}?text=${encodeURIComponent(msg)}`,'_blank');
+ const o=orders.find(x=>x.id===id);
+ if(o)window.open(buildWhatsAppURL(o),'_blank');
 }
 
 function setVoiceMessage(msg){
@@ -429,7 +457,7 @@ async function toggleVoice(mode='replace'){
 function applySingleItemOrder(data){
  go('billing');
  if(data.customerName)document.getElementById('customerName').value=data.customerName;
- if(data.phone)document.getElementById('customerPhone').value=String(data.phone).replace(/\D/g,'').slice(-10);
+ if(data.phone)document.getElementById('customerPhone').value=cleanPhone(data.phone);
  if(data.paid>0)document.getElementById('amountPaid').value=data.paid;
  if(data.notes)document.getElementById('notes').value=data.notes;
 
