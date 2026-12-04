@@ -3,68 +3,75 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BolBill</title>
+<meta name="theme-color" content="#17233b">
+<title>BolBill | AI Voice Billing</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#f4f6fa;color:#172033;font:15px/1.45 system-ui,-apple-system,sans-serif}
+body{margin:0;background:#f1f5f9;color:#0f172a;font:15px/1.45 system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent}
 button,input{font:inherit}
-button{cursor:pointer;border:0;border-radius:12px;padding:11px 15px;font-weight:700}
-.app{max-width:960px;margin:auto;padding:14px}
+button{cursor:pointer;border:0;border-radius:12px;padding:10px 14px;font-weight:700;transition:transform .06s ease,opacity .15s ease}
+button:active{transform:scale(.98)}
+.app{max-width:860px;margin:auto;padding:14px 14px 40px}
 .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
-.brand{display:flex;align-items:center;gap:10px}
-.logo{height:40px;width:40px;border-radius:12px;background:#17233b;color:#fff;display:grid;place-items:center;font-size:20px}
-.brand h1{font-size:18px;margin:0}
-.brand p{font-size:12px;color:#64748b;margin:0}
-.pill{font-size:12px;color:#12845b;background:#e8f7f0;padding:6px 10px;border-radius:20px;font-weight:700}
-.tabs{display:flex;gap:8px;margin-bottom:16px}
-.tab{background:#e2e8f0;color:#475569}
-.tab.active{background:#17233b;color:#fff}
+.brand{display:flex;align-items:center;gap:11px}
+.logo{height:42px;width:42px;border-radius:13px;background:#17233b;color:#fff;display:grid;place-items:center;font-size:20px;box-shadow:0 4px 12px rgba(23,35,59,.18)}
+.brand h1{font-size:19px;margin:0;letter-spacing:-.2px}
+.brand p{font-size:12px;color:#64748b;margin:1px 0 0}
+.pill{font-size:12px;color:#0f766e;background:#ccfbf1;padding:6px 11px;border-radius:20px;font-weight:700}
+.tabs{display:flex;gap:8px;margin-bottom:16px;background:#e2e8f0;padding:5px;border-radius:14px}
+.tab{flex:1;background:transparent;color:#475569;padding:9px 12px;border-radius:10px}
+.tab.active{background:#fff;color:#0f172a;box-shadow:0 2px 6px rgba(15,23,42,.08)}
 .view{display:none}
 .view.active{display:block}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
-.stat,.card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:16px;margin-bottom:14px}
-.stat span{color:#64748b;font-size:12px}
-.stat strong{display:block;font-size:24px;margin-top:4px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.stat,.card{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 4px 16px rgba(15,23,42,.03)}
+.stat span{color:#64748b;font-size:12px;font-weight:600}
+.stat strong{display:block;font-size:25px;margin-top:4px;color:#0f172a}
 .section-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px;flex-wrap:wrap}
 .section-head h2{font-size:16px;margin:0}
-.btn-primary{background:#3659e3;color:#fff}
-.btn-light{background:#eef1f7;color:#334155}
-.btn-green{background:#e7f7f0;color:#12845b}
+.btn-primary{background:#2563eb;color:#fff}
+.btn-light{background:#f1f5f9;color:#334155}
+.btn-green{background:#dcfce7;color:#15803d}
+.btn-danger{background:#fee2e2;color:#b91c1c}
 .btn-listening{background:#fee2e2!important;color:#b91c1c!important}
-.voice{background:#17233b;color:#fff;border-radius:16px;padding:18px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.voice{background:linear-gradient(135deg,#17233b,#263c66);color:#fff;border-radius:16px;padding:18px;display:flex;align-items:center;justify-content:space-between;gap:14px}
 .voice h2{margin:0 0 4px;font-size:17px}
-.voice p{margin:0;color:#cbd5e1;font-size:12px}
-.mic{background:#fff;color:#17233b;border-radius:50%;width:62px;height:62px;font-size:26px;flex:none}
-.mic.listening{background:#fecaca;color:#b91c1c}
-.transcript{margin-top:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px;font-size:13px;color:#334155}
+.voice p{margin:0;color:#cbd5e1;font-size:12.5px;line-height:1.4}
+.mic{background:#fff;color:#17233b;border-radius:50%;width:64px;height:64px;font-size:26px;flex:none;box-shadow:0 6px 18px rgba(0,0,0,.22)}
+.mic.listening{background:#fecaca;color:#b91c1c;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 12px rgba(255,255,255,.18)}}
+.transcript{margin-top:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:11px;padding:10px 12px;font-size:13px;color:#334155}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .field{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
 .field label{font-size:12px;font-weight:700;color:#475569}
-.field input{width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:10px}
+.field input{width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:10px 11px;background:#fff}
+.field input:focus{outline:none;border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.12)}
 .items{width:100%;border-collapse:collapse;font-size:13px}
 .items th{text-align:left;color:#64748b;font-size:11px;padding:8px 4px;border-bottom:1px solid #e2e8f0}
 .items td{padding:8px 4px;border-bottom:1px solid #e2e8f0}
-.items input{width:100%;min-width:48px;padding:7px;border:1px solid #cbd5e1;border-radius:8px}
+.items input{width:100%;min-width:48px;padding:8px 6px;border:1px solid #cbd5e1;border-radius:8px}
 .remove{padding:6px 10px;background:#fee2e2;color:#b91c1c}
 .total-line{display:flex;justify-content:space-between;padding:6px 0;color:#475569}
-.total-line.grand{font-size:18px;color:#0f172a;font-weight:800;border-top:1px solid #e2e8f0;margin-top:6px;padding-top:10px}
-.actions{display:flex;gap:8px;flex-wrap:wrap}
-.order{border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-top:10px}
-.order-top{display:flex;justify-content:space-between;align-items:center}
-.badge{font-size:11px;font-weight:700;padding:4px 8px;border-radius:12px;background:#fef3c7;color:#92400e}
-.badge.Completed{background:#d1fae5;color:#065f46}
-.modal{position:fixed;inset:0;background:rgba(15,23,42,.6);display:none;align-items:center;justify-content:center;padding:14px;z-index:10}
+.total-line.grand{font-size:19px;color:#0f172a;font-weight:800;border-top:1px solid #e2e8f0;margin-top:6px;padding-top:10px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.order{border:1px solid #e2e8f0;border-radius:14px;padding:14px;margin-top:10px;background:#fafcff}
+.order-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.order-meta{font-size:12px;color:#64748b;margin-top:2px}
+.badge{font-size:11px;font-weight:700;padding:4px 9px;border-radius:20px;background:#fef3c7;color:#92400e;white-space:nowrap}
+.badge.Completed{background:#dcfce7;color:#15803d}
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.65);display:none;align-items:center;justify-content:center;padding:14px;z-index:20}
 .modal.open{display:flex}
-.modal-box{width:min(540px,100%);max-height:90vh;overflow:auto;background:#fff;border-radius:18px;padding:18px}
+.modal-box{width:min(520px,100%);max-height:92vh;overflow:auto;background:#fff;border-radius:20px;padding:18px;box-shadow:0 20px 40px rgba(0,0,0,.2)}
 .hidden{display:none!important}
+.phone-chip{font-size:12px;background:#eff6ff;color:#1d4ed8;padding:6px 10px;border-radius:9px;font-weight:700;cursor:pointer}
 @media(max-width:640px){.two{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <div class="app">
 <header class="top">
- <div class="brand"><div class="logo">🎙</div><div><h1 id="headerShopTitle">BolBill</h1><p>AI Voice Billing v5</p></div></div>
- <div class="actions"><span class="pill" id="engineBadge">● AI Ready</span><button type="button" class="btn-light" onclick="showSettings()">Settings</button></div>
+ <div class="brand"><div class="logo">🎙</div><div><h1 id="headerShopTitle">BolBill</h1><p>AI Voice Shop Billing</p></div></div>
+ <div class="actions"><span class="pill">● AI Ready</span><button type="button" class="btn-light" onclick="showSettings()">Settings</button></div>
 </header>
 
 <nav class="tabs">
@@ -103,7 +110,7 @@ button{cursor:pointer;border:0;border-radius:12px;padding:11px 15px;font-weight:
   </div>
   <div class="two">
    <div class="field"><label>Order date</label><input id="orderDate" type="date"></div>
-   <div class="field"><label>Delivery date</label><input id="deliveryDate" type="date"></div>
+   <div class="field"><label>Delivery date (optional)</label><input id="deliveryDate" type="date"></div>
   </div>
   <div class="section-head">
    <h2>Frame items</h2>
@@ -120,7 +127,7 @@ button{cursor:pointer;border:0;border-radius:12px;padding:11px 15px;font-weight:
   </div>
   <div style="max-width:320px;margin:14px 0 0 auto">
    <div class="field"><label>Amount paid (₹)</label><input id="amountPaid" type="number" min="0" step="0.01" value="0" oninput="updateTotals()"></div>
-   <div class="field"><label>Notes</label><input id="notes" placeholder="Optional notes"></div>
+   <div class="field"><label>Notes (optional)</label><input id="notes" placeholder="Optional notes"></div>
    <div class="total-line"><span>Subtotal</span><strong id="subtotal">₹0.00</strong></div>
    <div class="total-line"><span>Paid</span><strong id="paidLabel">₹0.00</strong></div>
    <div class="total-line grand"><span>Balance due</span><strong id="balance">₹0.00</strong></div>
@@ -144,23 +151,23 @@ button{cursor:pointer;border:0;border-radius:12px;padding:11px 15px;font-weight:
 <div class="modal" id="reviewModal"><div class="modal-box">
  <div class="section-head"><h2>Confirm bill</h2><button type="button" class="btn-light" onclick="closeReview()">✕</button></div>
  <div id="reviewContent"></div>
- <div class="actions" style="margin-top:14px"><button type="button" class="btn-primary" onclick="confirmBill()">Confirm & Generate Invoice</button><button type="button" class="btn-light" onclick="closeReview()">Edit</button></div>
+ <div class="actions" style="margin-top:14px"><button type="button" class="btn-primary" onclick="confirmBill()">Confirm & Generate Bill</button><button type="button" class="btn-light" onclick="closeReview()">Edit</button></div>
 </div></div>
 
 <div class="modal" id="settingsModal"><div class="modal-box">
  <div class="section-head"><h2>Settings</h2><button type="button" class="btn-light" onclick="hideSettings()">✕</button></div>
  <div class="field"><label>Shop Name (Printed on Bill)</label><input id="shopName" placeholder="e.g. Kankani Photo Frames"></div>
- <div class="field"><label>Groq API Key (Pre-configured by default)</label><input id="groqKey" type="password" placeholder="gsk_..."></div>
+ <div class="field"><label>Groq API Key (Pre-configured)</label><input id="groqKey" type="password" placeholder="gsk_..."></div>
  <div class="actions"><button type="button" class="btn-primary" onclick="saveSettings()">Save</button><button type="button" class="btn-light" onclick="exportBackup()">Backup JSON</button></div>
 </div></div>
 
 <div class="modal" id="invoiceModal"><div class="modal-box">
- <div class="section-head"><h2>Invoice Ready</h2><button type="button" class="btn-light" onclick="closeInvoice()">✕</button></div>
- <img id="invoicePreview" style="width:100%;border:1px solid #cbd5e1;border-radius:10px">
+ <div class="section-head"><h2>Bill Ready</h2><button type="button" class="btn-light" onclick="closeInvoice()">✕</button></div>
+ <div id="invoicePhoneHelper" style="margin-bottom:10px"></div>
+ <img id="invoicePreview" style="width:100%;border:1px solid #cbd5e1;border-radius:12px">
  <div class="actions" style="margin-top:12px">
-  <button type="button" class="btn-green" id="directWaBtn" onclick="openDirectWhatsApp()">Send on WhatsApp</button>
+  <button type="button" class="btn-green" onclick="shareBillPhoto(activeInvoice)">📤 Share Bill Photo</button>
   <button type="button" class="btn-primary" onclick="downloadInvoice()">Download PNG</button>
-  <button type="button" class="btn-light" onclick="shareInvoiceImage()">Share Image</button>
  </div>
 </div></div>
 
@@ -175,13 +182,17 @@ function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
 function getSettings(){try{return JSON.parse(localStorage.getItem(SETTINGS)||'{}');}catch(e){return {};}}
 function getApiKey(){return (getSettings().groqKey||DEFAULT_KEY).replace(/^Gsk_/,'gsk_').trim();}
 
-/* NORMALIZE +91, SPACES, DASHES, OR LEADING 0 INTO CLEAN 10-DIGIT MOBILE NUMBER */
 function cleanPhone(raw){
  let d=String(raw||'').replace(/\D/g,'');
  if(d.length===12 && d.startsWith('91'))d=d.slice(2);
  else if(d.length===11 && d.startsWith('0'))d=d.slice(1);
  else if(d.length>10)d=d.slice(-10);
  return d;
+}
+
+function copyPhone(num){
+ if(!num)return;
+ navigator.clipboard?.writeText(num).then(()=>alert('Copied: '+num)).catch(()=>prompt('Copy number:',num));
 }
 
 function applyShopBranding(){
@@ -234,7 +245,7 @@ function updateTotals(){
  document.getElementById('balance').textContent=money(total-paid);
 }
 
-function resetBill(){if(confirm('Clear form?'))resetFormAfterSave();}
+function resetBill(){if(confirm('Clear current form?'))resetFormAfterSave();}
 
 function resetFormAfterSave(){
  document.getElementById('customerName').value='';
@@ -291,7 +302,20 @@ function renderAll(){
 }
 
 function orderHTML(o){
- return `<div class="order"><div class="order-top"><b>${safe(o.customerName)} · ${safe(o.invoice)}</b><span class="badge ${o.status}">${o.status}</span></div><div style="margin:6px 0"><b>${money(o.total)}</b> (Due: ${money(o.balance)})${o.phone?' · +91 '+safe(o.phone):''}</div><div class="actions"><button type="button" class="btn-light" onclick="showInvoiceById('${o.id}')">Bill PNG</button><button type="button" class="btn-light" onclick="shareOrder('${o.id}')">WhatsApp</button>${o.status==='Pending'?`<button type="button" class="btn-green" onclick="completeOrder('${o.id}')">Done</button>`:''}</div></div>`;
+ return `<div class="order">
+  <div class="order-top">
+   <div><b>${safe(o.customerName)}</b> <span style="color:#64748b;font-size:12px">· ${safe(o.invoice)}</span></div>
+   <span class="badge ${o.status}">${o.status}</span>
+  </div>
+  <div class="order-meta">${safe(o.orderDate)} · ${o.items.length} item(s)${o.phone?' · +91 '+safe(o.phone):''}</div>
+  <div style="margin:8px 0;font-size:15px"><b>${money(o.total)}</b> <span style="color:#64748b;font-size:13px">(Due: ${money(o.balance)})</span></div>
+  <div class="actions">
+   <button type="button" class="btn-green" onclick="shareOrderPhotoById('${o.id}')">📤 Share Photo</button>
+   <button type="button" class="btn-light" onclick="showInvoiceById('${o.id}')">View Bill</button>
+   ${o.status==='Pending'?`<button type="button" class="btn-light" onclick="completeOrder('${o.id}')">✓ Done</button>`:''}
+   <button type="button" class="btn-danger" onclick="deleteOrder('${o.id}')">Delete</button>
+  </div>
+ </div>`;
 }
 
 function renderOrders(){
@@ -301,66 +325,120 @@ function renderOrders(){
 }
 
 function completeOrder(id){const o=orders.find(x=>x.id===id);if(o){o.status='Completed';persist();renderAll();}}
-function showInvoiceById(id){const o=orders.find(x=>x.id===id);if(o)showInvoice(o);}
 
-function invoiceCanvas(o){
- const c=document.createElement('canvas'),ctx=c.getContext('2d');
- const W=800,pad=50,rowH=50,H=460+o.items.length*rowH;
- c.width=W;c.height=H;
- ctx.fillStyle='#ffffff';ctx.fillRect(0,0,W,H);
- ctx.strokeStyle='#111827';ctx.lineWidth=3;ctx.strokeRect(20,20,W-40,H-40);
- const shop=(getSettings().shopName||'ESTIMATE / BILL').toUpperCase();
- ctx.fillStyle='#111827';ctx.font='bold 30px Arial';ctx.fillText(shop,pad,80);
- ctx.font='18px Arial';ctx.fillStyle='#4b5563';ctx.fillText('Thank you for your business!',pad,110);
- ctx.beginPath();ctx.moveTo(pad,130);ctx.lineTo(W-pad,130);ctx.stroke();
- ctx.fillStyle='#111827';ctx.font='bold 20px Arial';ctx.fillText(o.invoice,pad,165);
- ctx.font='18px Arial';ctx.fillText('Date: '+o.orderDate+'   Customer: '+o.customerName+(o.phone?' (+91 '+o.phone+')':''),pad,195);
- let y=240;
- ctx.font='bold 16px Arial';ctx.fillStyle='#4b5563';
- ctx.fillText('SIZE',pad,y);ctx.fillText('QTY',360,y);ctx.fillText('RATE',460,y);ctx.fillText('TOTAL',610,y);
- y+=15;ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(W-pad,y);ctx.stroke();
- o.items.forEach(it=>{
-  y+=38;ctx.fillStyle='#111827';ctx.font='19px Arial';
-  ctx.fillText(it.width+' x '+it.height,pad,y);
-  ctx.fillText(String(it.qty),360,y);
-  ctx.fillText('Rs.'+it.rate,460,y);
-  ctx.font='bold 19px Arial';ctx.fillText('Rs.'+it.total.toFixed(2),610,y);
- });
- y+=55;ctx.beginPath();ctx.moveTo(pad,y-25);ctx.lineTo(W-pad,y-25);ctx.stroke();
- ctx.font='bold 26px Arial';ctx.fillText('GRAND TOTAL: Rs. '+o.total.toFixed(2),pad,y);
- y+=38;ctx.font='18px Arial';ctx.fillText('Paid: Rs. '+o.paid.toFixed(2)+'   |   Balance Due: Rs. '+o.balance.toFixed(2),pad,y);
- return c;
+function deleteOrder(id){
+ const o=orders.find(x=>x.id===id);
+ if(!o)return;
+ if(confirm(`Delete bill ${o.invoice} (${o.customerName})? This cannot be undone.`)){
+  orders=orders.filter(x=>x.id!==id);
+  persist();
+  renderAll();
+ }
 }
 
-function buildWhatsAppURL(o){
- const msg=`*${getSettings().shopName||'Bill'}*\n${o.invoice} - ${o.customerName}\n`+o.items.map(x=>`${x.width}x${x.height} (${x.qty} pcs @ ₹${x.rate}) = ₹${x.total}`).join('\n')+`\n*Total: ₹${o.total}*\nPaid: ₹${o.paid} | Due: *₹${o.balance}*`;
- const num=cleanPhone(o.phone);
- return num?`https://api.whatsapp.com/send?phone=91${num}&text=${encodeURIComponent(msg)}`:`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`;
+function showInvoiceById(id){const o=orders.find(x=>x.id===id);if(o)showInvoice(o);}
+function shareOrderPhotoById(id){const o=orders.find(x=>x.id===id);if(o)shareBillPhoto(o);}
+
+/* CLEAN MONOCHROME INVOICE PNG */
+function invoiceCanvas(o){
+ const c=document.createElement('canvas'),ctx=c.getContext('2d');
+ const W=800,pad=50,rowH=50;
+ const extraLines=(o.deliveryDate?1:0)+(o.notes?1:0);
+ const H=470+o.items.length*rowH+extraLines*34;
+ c.width=W;c.height=H;
+
+ ctx.fillStyle='#ffffff';ctx.fillRect(0,0,W,H);
+ ctx.strokeStyle='#111827';ctx.lineWidth=3;ctx.strokeRect(20,20,W-40,H-40);
+
+ const shop=(getSettings().shopName||'ESTIMATE / BILL').toUpperCase();
+ ctx.fillStyle='#111827';ctx.font='bold 30px Arial';ctx.fillText(shop,pad,78);
+ ctx.font='18px Arial';ctx.fillStyle='#4b5563';ctx.fillText('Thank you for your business!',pad,108);
+
+ ctx.strokeStyle='#111827';ctx.lineWidth=2;
+ ctx.beginPath();ctx.moveTo(pad,128);ctx.lineTo(W-pad,128);ctx.stroke();
+
+ ctx.fillStyle='#111827';ctx.font='bold 20px Arial';ctx.fillText(o.invoice,pad,164);
+ ctx.font='18px Arial';ctx.fillStyle='#374151';
+ ctx.fillText('Date: '+o.orderDate+'   Customer: '+o.customerName+(o.phone?' (+91 '+o.phone+')':''),pad,194);
+
+ let y=242;
+ ctx.font='bold 15px Arial';ctx.fillStyle='#4b5563';
+ ctx.fillText('#',pad,y);
+ ctx.fillText('FRAME SIZE',pad+40,y);
+ ctx.fillText('QTY',370,y);
+ ctx.fillText('RATE',470,y);
+ ctx.fillText('TOTAL',620,y);
+ y+=14;
+ ctx.strokeStyle='#9ca3af';ctx.lineWidth=1.5;
+ ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(W-pad,y);ctx.stroke();
+
+ o.items.forEach((it,idx)=>{
+  y+=38;
+  ctx.fillStyle='#111827';ctx.font='19px Arial';
+  ctx.fillText(String(idx+1),pad,y);
+  ctx.fillText(it.width+' x '+it.height,pad+40,y);
+  ctx.fillText(String(it.qty),370,y);
+  ctx.fillText('Rs.'+it.rate,470,y);
+  ctx.font='bold 19px Arial';
+  ctx.fillText('Rs.'+it.total.toFixed(2),620,y);
+  ctx.strokeStyle='#e5e7eb';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(pad,y+14);ctx.lineTo(W-pad,y+14);ctx.stroke();
+ });
+
+ y+=56;
+ ctx.strokeStyle='#111827';ctx.lineWidth=2;
+ ctx.beginPath();ctx.moveTo(pad,y-26);ctx.lineTo(W-pad,y-26);ctx.stroke();
+
+ ctx.fillStyle='#111827';ctx.font='bold 26px Arial';
+ ctx.fillText('GRAND TOTAL: Rs. '+o.total.toFixed(2),pad,y);
+
+ y+=38;ctx.font='18px Arial';ctx.fillStyle='#374151';
+ ctx.fillText('Amount Paid: Rs. '+o.paid.toFixed(2)+'   |   Balance Due: Rs. '+o.balance.toFixed(2),pad,y);
+
+ if(o.deliveryDate){y+=34;ctx.fillText('Delivery Date: '+o.deliveryDate,pad,y);}
+ if(o.notes){y+=34;ctx.fillText('Note: '+o.notes.slice(0,65),pad,y);}
+
+ return c;
 }
 
 function showInvoice(o){
  activeInvoice=o;
  document.getElementById('invoicePreview').src=invoiceCanvas(o).toDataURL('image/png');
- const waBtn=document.getElementById('directWaBtn');
  const num=cleanPhone(o.phone);
- waBtn.textContent=num?`WhatsApp (+91 ${num})`:'Share on WhatsApp';
+ document.getElementById('invoicePhoneHelper').innerHTML=num
+  ?`<span class="phone-chip" onclick="copyPhone('${num}')">📋 Copy Customer No: ${num} (Tap to copy for WhatsApp)</span>`
+  :'';
  document.getElementById('invoiceModal').classList.add('open');
 }
 
 function closeInvoice(){document.getElementById('invoiceModal').classList.remove('open');}
-function openDirectWhatsApp(){if(activeInvoice)window.open(buildWhatsAppURL(activeInvoice),'_blank');}
-function downloadInvoice(){if(!activeInvoice)return;const a=document.createElement('a');a.href=invoiceCanvas(activeInvoice).toDataURL('image/png');a.download=activeInvoice.invoice+'.png';a.click();}
-async function shareInvoiceImage(){
- if(!activeInvoice)return;
- invoiceCanvas(activeInvoice).toBlob(async blob=>{
-  const file=new File([blob],activeInvoice.invoice+'.png',{type:'image/png'});
-  if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:activeInvoice.invoice});}
-  else{downloadInvoice();}
- });
+
+function downloadInvoice(o=activeInvoice){
+ if(!o)return;
+ const a=document.createElement('a');
+ a.href=invoiceCanvas(o).toDataURL('image/png');
+ a.download=o.invoice+'.png';
+ a.click();
 }
-function shareOrder(id){
- const o=orders.find(x=>x.id===id);
- if(o)window.open(buildWhatsAppURL(o),'_blank');
+
+/* IMAGE-ONLY SHARE (NO TEXT MESSAGE PAYLOAD) */
+async function shareBillPhoto(o){
+ if(!o)return;
+ const num=cleanPhone(o.phone);
+ if(num && navigator.clipboard){
+  try{await navigator.clipboard.writeText(num);}catch(e){}
+ }
+ invoiceCanvas(o).toBlob(async blob=>{
+  const file=new File([blob],o.invoice+'.png',{type:'image/png'});
+  if(navigator.canShare && navigator.canShare({files:[file]})){
+   try{
+    await navigator.share({files:[file]});
+   }catch(e){}
+  }else{
+   downloadInvoice(o);
+   alert('Bill photo downloaded! Attach the image directly in WhatsApp.');
+  }
+ },'image/png');
 }
 
 function setVoiceMessage(msg){
