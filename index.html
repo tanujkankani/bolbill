@@ -6,283 +6,50 @@
   <title>Khethlaji Frame Shop — Voice Billing</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <style>
-- { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: #0f172a; color: #f8fafc; padding: 16px; max-width: 520px; margin-inline: auto; }
-    h1 { font-size: 1.2rem; margin: 0 0 12px; color: #38bdf8; text-align: center; }
-    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
-    .stat { background: #1e293b; padding: 12px 8px; border-radius: 12px; text-align: center; cursor: pointer; border: 2px solid transparent; }
-    .stat.active { border-color: #38bdf8; }
-    .stat strong { display: block; font-size: 1.4rem; }
-    .stat span { font-size: 0.75rem; color: #94a3b8; }
-    .mic-box { background: #1e293b; border-radius: 16px; padding: 20px; text-align: center; margin-bottom: 16px; }
-    #micBtn { width: 88px; height: 88px; border-radius: 50%; border: none; background: #ef4444; color: white; font-size: 2rem; cursor: pointer; box-shadow: 0 0 0 8px rgba(239,68,68,0.2); }
-    #micBtn.listening { background: #22c55e; animation: pulse 1s infinite; }
-    @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.07); } 100% { transform: scale(1); } }
-    #transcript { margin-top: 12px; font-size: 0.95rem; color: #cbd5e1; min-height: 24px; word-break: break-word; }
-    .bill-card, .order-item { background: #1e293b; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
-    .row { display: flex; justify-content: space-between; margin: 4px 0; font-size: 0.9rem; gap: 8px; }
-    .btns { display: flex; gap: 8px; margin-top: 10px; }
-    button.action { flex: 1; padding: 10px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
-    .pdf-btn { background: #38bdf8; color: #0f172a; }
-    .wa-btn { background: #22c55e; color: #052e16; }
-    .done-btn { background: #f59e0b; color: #0f172a; }
-    .badge { padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
-    .Pending { background: #fef3c7; color: #92400e; }
-    .Completed { background: #dcfce7; color: #166534; }
-  </style>
-</head>
-<body>
-  <h1>Frame Shop Voice Billing</h1>
-
-  <div class="stats">
-    <div class="stat active" onclick="setFilter('ALL', this)"><strong id="cTotal">0</strong><span>Total Orders</span></div>
-    <div class="stat" onclick="setFilter('Pending', this)"><strong id="cPending">0</strong><span>Pending</span></div>
-    <div class="stat" onclick="setFilter('Completed', this)"><strong id="cCompleted">0</strong><span>Completed</span></div>
-  </div>
-
-  <div class="mic-box">
-    <button id="micBtn" type="button" onclick="startVoice()">🎤</button>
-    <div id="transcript">Tap mic & speak naturally (e.g. "Ramesh 12 into 6" or "Suresh 500 rupees")</div>
-  </div>
-
-  <div id="latestBill"></div>
-  <div id="ordersList"></div>
-
-  <script>
-    const API_URL = "https://script.google.com/macros/s/AKfycbxxfqQGSfGj7d08bt7ryXJTAFHUt5ZLylbfdpttXug4SdpqjBPtjfMLnYTITtBDzNhg/exec";
-    let allOrders = [];
-    let currentFilter = "ALL";
-
-    function callApi(paramsObj) {
-      return new Promise((resolve, reject) => {
-        const cbName = "cb_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
-        const script = document.createElement("script");
-        const timeout = setTimeout(() => {
-          cleanup();
-          reject(new Error("Request timed out — verify Apps Script New version is deployed"));
-        }, 12000);
-
-        function cleanup() {
-          clearTimeout(timeout);
-          delete window[cbName];
-          if (script.parentNode) script.parentNode.removeChild(script);
-        }
-
-        window[cbName] = (data) => {
-          cleanup();
-          resolve(data);
-        };
-
-        script.onerror = () => {
-          cleanup();
-          reject(new Error("Script load error — check internet connection"));
-        };
-
-        const params = new URLSearchParams({ ...paramsObj, callback: cbName });
-        script.src = `${API_URL}?${params.toString()}`;
-        document.body.appendChild(script);
-      });
-    }
-
-    function parseVoice(text) {
-      const clean = text.trim();
-      const phoneMatch = clean.match(/(\d{10})/);
-      const phone = phoneMatch ? phoneMatch[1] : "";
-      const withoutPhone = clean.replace(/\d{10}/g, "").trim();
-
-      let total = 0;
-      const multMatch = withoutPhone.match(/(\d+)\s*(?:x|\*|into|frames?|pieces?|pcs|nos?)\s*(?:each|@|rate|rs|rupees?|rupaye)?\s*(\d+)/i);
-      if (multMatch) {
-        total = parseInt(multMatch[1], 10) * parseInt(multMatch[2], 10);
-      } else {
-        const nums = withoutPhone.match(/\d+/g);
-        if (nums && nums.length >= 2) {
-          total = parseInt(nums[nums.length - 2], 10) * parseInt(nums[nums.length - 1], 10);
-        } else if (nums && nums.length === 1) {
-          total = parseInt(nums[0], 10);
-        }
-      }
-
-      let namePart = withoutPhone.split(/,|\d|phone|mobile|frames?|pieces?|for/i)[0].trim();
-      if (!namePart) {
-        const forMatch = withoutPhone.match(/for\s+([a-zA-Z\s]+)/i);
-        namePart = forMatch ? forMatch[1].trim() : "Walk-in Customer";
-      }
-      namePart = namePart.replace(/\b\w/g, c => c.toUpperCase());
-
-      return {
-        customerName: namePart,
-        phone,
-        details: clean,
-        totalAmount: total
-      };
-    }
-
-    async function saveOrder(parsed) {
-      const out = document.getElementById("transcript");
-      try {
-        const data = await callApi({
-          action: "create",
-          customerName: parsed.customerName,
-          phone: parsed.phone,
-          details: parsed.details,
-          totalAmount: String(parsed.totalAmount)
-        });
-        if (data.status === "ok") {
-          renderLatestBill(data.order);
-          loadOrders();
-          out.textContent = `Bill ${data.order.InvoiceNumber} created!`;
-        }
-      } catch (err) {
-        out.textContent = err.message;
-      }
-    }
-
-    function startVoice() {
-      const out = document.getElementById("transcript");
-      const btn = document.getElementById("micBtn");
-      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-
-      if (!SpeechRecognition) {
-        out.textContent = "Speech API unavailable in this browser. Open in Google Chrome.";
-        return;
-      }
-
-      try {
-        const rec = new SpeechRecognition();
-        rec.lang = "en-IN";
-        rec.interimResults = false;
-        rec.maxAlternatives = 1;
-
-        btn.classList.add("listening");
-        out.textContent = "Listening... speak now";
-
-        rec.onresult = async (e) => {
-          const spoken = e.results[0][0].transcript;
-          out.textContent = `Heard: "${spoken}" — Saving bill...`;
-          await saveOrder(parseVoice(spoken));
-        };
-
-        rec.onerror = (e) => {
-          btn.classList.remove("listening");
-          out.textContent = `Mic error (${e.error}): Allow Microphone in browser settings.`;
-        };
-
-        rec.onend = () => btn.classList.remove("listening");
-        rec.start();
-      } catch (err) {
-        btn.classList.remove("listening");
-        out.textContent = "Start error: " + err.message;
-      }
-    }
-
-    function renderLatestBill(o) {
-      document.getElementById("latestBill").innerHTML = `
-        <div class="bill-card" style="border: 1px solid #38bdf8;">
-          <div class="row"><strong>${o.InvoiceNumber} (${o.OrderID})</strong><span>${o.OrderDate}</span></div>
-          <div class="row"><span>Customer:</span><strong>${o.CustomerName}</strong></div>
-          <div class="row"><span>Details:</span><span>${o.Details}</span></div>
-          <div class="row"><span>Total Amount:</span><strong>₹${o.TotalAmount}</strong></div>
-          <div class="btns">
-            <button class="action pdf-btn" onclick='downloadPDF(${JSON.stringify(o)})'>Download PDF</button>
-            <button class="action wa-btn" onclick='shareWA(${JSON.stringify(o)})'>WhatsApp Bill</button>
-          </div>
-        </div>`;
-    }
-
-    function downloadPDF(o) {
-      const { jsPDF } = window.jspdf;
-      const doc = new jsPDF();
-      doc.setFontSize(16);
-      doc.text("CUSTOM FRAME SHOP - INVOICE", 20, 20);
-      doc.setFontSize(11);
-      doc.text(`Invoice No: ${o.InvoiceNumber}   |   Order ID: ${o.OrderID}`, 20, 35);
-      doc.text(`Date: ${o.OrderDate}`, 20, 43);
-      doc.text(`Customer: ${o.CustomerName} ${o.Phone ? "(" + o.Phone + ")" : ""}`, 20, 51);
-      doc.line(20, 56, 190, 56);
-      doc.text(`Order Details: ${o.Details}`, 20, 66);
-      doc.setFontSize(13);
-      doc.text(`Total Bill: Rs. ${o.TotalAmount}`, 20, 80);
-      doc.setFontSize(10);
-      doc.text(`Status: ${o.Status} — Thank you for your business!`, 20, 95);
-      doc.save(`${o.InvoiceNumber}.pdf`);
-    }
-
-    function shareWA(o) {
-      const msg = `*Frame Shop Invoice*\nInvoice: *${o.InvoiceNumber}* (${o.OrderID})\nDate: ${o.OrderDate}\nCustomer: ${o.CustomerName}\nDetails: ${o.Details}\nTotal: *₹${o.TotalAmount}*\nStatus: ${o.Status}`;
-      const phone = o.Phone ? `91${o.Phone}` : "";
-      window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, "_blank");
-    }
-
-    async function markCompleted(orderId) {
-      await callApi({ action: "complete", orderId });
-      loadOrders();
-    }
-
-    function setFilter(f, el) {
-      currentFilter = f;
-      document.querySelectorAll(".stat").forEach(s => s.classList.remove("active"));
-      el.classList.add("active");
-      renderList();
-    }
-
-    function renderList() {
-      const filtered = currentFilter === "ALL" ? allOrders : allOrders.filter(o => o.Status === currentFilter);
-      document.getElementById("ordersList").innerHTML = filtered.map(o => `
-        <div class="order-item">
-          <div class="row"><strong>${o.OrderID} • ${o.CustomerName}</strong><span class="badge ${o.Status}">${o.Status}</span></div>
-          <div class="row"><span>${o.Details}</span><strong>₹${o.TotalAmount}</strong></div>
-          <div class="btns">
-            <button class="action pdf-btn" onclick='downloadPDF(${JSON.stringify(o)})'>PDF</button>
-            <button class="action wa-btn" onclick='shareWA(${JSON.stringify(o)})'>WhatsApp</button>
-            ${o.Status === "Pending" ? `<button class="action done-btn" onclick="markCompleted('${o.OrderID}')">Mark Completed</button>` : ""}
-          </div>
-        </div>`).join("");
-    }
-
-    async function loadOrders() {
-      try {
-        const data = await callApi({ action: "list" });
-        if (data.status === "ok") {
-          allOrders = data.orders;
-          document.getElementById("cTotal").textContent = allOrders.length;
-          document.getElementById("cPending").textContent = allOrders.filter(o => o.Status === "Pending").length;
-          document.getElementById("cCompleted").textContent = allOrders.filter(o => o.Status === "Completed").length;
-          renderList();
-        }
-      } catch (err) {
-        document.getElementById("transcript").textContent = err.message;
-      }
-    }
-
-    loadOrders();
-  </script>
-</body>
-</html><!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Khethlaji Frame Shop — Voice Billing</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: #0f172a; color: #f8fafc; padding: 16px; max-width: 520px; margin-inline: auto; }
-    h1 { font-size: 1.2rem; margin: 0 0 12px; color: #38bdf8; text-align: center; }
+    h1 { font-size: 1.2rem; margin: 0 0 12px; color: #38bdf8; text-align: center; letter-spacing: 0.4px; }
     .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
-    .stat { background: #1e293b; padding: 12px 8px; border-radius: 12px; text-align: center; cursor: pointer; border: 2px solid transparent; }
-    .stat.active { border-color: #38bdf8; }
+    .stat { background: #1e293b; padding: 12px 8px; border-radius: 12px; text-align: center; cursor: pointer; border: 2px solid transparent; transition: transform 0.18s ease, border-color 0.2s ease, box-shadow 0.2s ease; }
+    .stat:active { transform: scale(0.96); }
+    .stat.active { border-color: #38bdf8; box-shadow: 0 4px 14px rgba(56, 189, 248, 0.18); }
     .stat strong { display: block; font-size: 1.4rem; }
     .stat span { font-size: 0.75rem; color: #94a3b8; }
-    .mic-box { background: #1e293b; border-radius: 16px; padding: 20px; text-align: center; margin-bottom: 16px; }
-    #micBtn { width: 88px; height: 88px; border-radius: 50%; border: none; background: #ef4444; color: white; font-size: 2rem; cursor: pointer; box-shadow: 0 0 0 8px rgba(239,68,68,0.2); }
-    #micBtn.listening { background: #22c55e; animation: pulse 1s infinite; }
+
+    .mic-box { background: #1e293b; border-radius: 16px; padding: 24px 20px; text-align: center; margin-bottom: 16px; position: relative; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,0.25); }
+    .mic-wrap { position: relative; width: 96px; height: 96px; margin: 0 auto; display: grid; place-items: center; }
+    .mic-wrap::before, .mic-wrap::after {
+      content: ""; position: absolute; inset: 4px; border-radius: 50%;
+      border: 2px solid #22c55e; opacity: 0; pointer-events: none;
+    }
+    .mic-wrap.listening::before { animation: ripple 1.5s infinite ease-out; }
+    .mic-wrap.listening::after { animation: ripple 1.5s 0.75s infinite ease-out; }
+    @keyframes ripple {
+      0% { transform: scale(0.95); opacity: 0.85; }
+      100% { transform: scale(1.65); opacity: 0; }
+    }
+
+    #micBtn { width: 88px; height: 88px; border-radius: 50%; border: none; background: #ef4444; color: white; font-size: 2rem; cursor: pointer; box-shadow: 0 0 0 8px rgba(239,68,68,0.2); transition: transform 0.15s ease, background 0.25s ease, box-shadow 0.25s ease; position: relative; z-index: 2; }
+    #micBtn:active { transform: scale(0.93); }
+    #micBtn.listening { background: #22c55e; box-shadow: 0 0 24px rgba(34,197,94,0.55); animation: pulse 1s infinite; }
     @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.07); } 100% { transform: scale(1); } }
-    #transcript { margin-top: 12px; font-size: 0.95rem; color: #cbd5e1; min-height: 24px; word-break: break-word; }
-    .bill-card, .order-item { background: #1e293b; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+
+    .wave-bars { display: flex; justify-content: center; align-items: center; gap: 4px; height: 18px; margin-top: 12px; opacity: 0; transition: opacity 0.2s ease; }
+    .wave-bars.listening { opacity: 1; }
+    .wave-bars span { width: 4px; height: 6px; background: #22c55e; border-radius: 4px; animation: wave 0.65s infinite ease-in-out alternate; }
+    .wave-bars span:nth-child(2) { animation-delay: 0.12s; }
+    .wave-bars span:nth-child(3) { animation-delay: 0.24s; }
+    .wave-bars span:nth-child(4) { animation-delay: 0.12s; }
+    .wave-bars span:nth-child(5) { animation-delay: 0.3s; }
+    @keyframes wave { 0% { height: 5px; } 100% { height: 18px; } }
+
+    #transcript { margin-top: 8px; font-size: 0.95rem; color: #cbd5e1; min-height: 24px; word-break: break-word; }
+    .bill-card, .order-item { background: #1e293b; border-radius: 12px; padding: 14px; margin-bottom: 12px; animation: slideIn 0.28s ease-out; }
+    @keyframes slideIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
     .row { display: flex; justify-content: space-between; margin: 4px 0; font-size: 0.9rem; gap: 8px; }
     .btns { display: flex; gap: 8px; margin-top: 10px; }
-    button.action { flex: 1; padding: 10px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
+    button.action { flex: 1; padding: 10px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; transition: transform 0.12s ease, filter 0.15s ease; }
+    button.action:active { transform: scale(0.96); filter: brightness(0.92); }
     .pdf-btn { background: #38bdf8; color: #0f172a; }
     .wa-btn { background: #22c55e; color: #052e16; }
     .done-btn { background: #f59e0b; color: #0f172a; }
@@ -301,7 +68,12 @@
   </div>
 
   <div class="mic-box">
-    <button id="micBtn" type="button" onclick="startVoice()">🎤</button>
+    <div id="micWrap" class="mic-wrap">
+      <button id="micBtn" type="button" onclick="startVoice()">🎤</button>
+    </div>
+    <div id="waveBars" class="wave-bars">
+      <span></span><span></span><span></span><span></span><span></span>
+    </div>
     <div id="transcript">Tap mic & speak naturally (e.g. "Ramesh 12 into 6" or "Suresh 500 rupees")</div>
   </div>
 
@@ -398,9 +170,14 @@
       }
     }
 
+    function setMicActive(on) {
+      document.getElementById("micBtn").classList.toggle("listening", on);
+      document.getElementById("micWrap").classList.toggle("listening", on);
+      document.getElementById("waveBars").classList.toggle("listening", on);
+    }
+
     function startVoice() {
       const out = document.getElementById("transcript");
-      const btn = document.getElementById("micBtn");
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
       if (!SpeechRecognition) {
@@ -414,7 +191,7 @@
         rec.interimResults = false;
         rec.maxAlternatives = 1;
 
-        btn.classList.add("listening");
+        setMicActive(true);
         out.textContent = "Listening... speak now";
 
         rec.onresult = async (e) => {
@@ -424,14 +201,14 @@
         };
 
         rec.onerror = (e) => {
-          btn.classList.remove("listening");
+          setMicActive(false);
           out.textContent = `Mic error (${e.error}): Allow Microphone in browser settings.`;
         };
 
-        rec.onend = () => btn.classList.remove("listening");
+        rec.onend = () => setMicActive(false);
         rec.start();
       } catch (err) {
-        btn.classList.remove("listening");
+        setMicActive(false);
         out.textContent = "Start error: " + err.message;
       }
     }
