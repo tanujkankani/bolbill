@@ -29,11 +29,9 @@ button:active{transform:scale(.96)}
 .stat:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(15,23,42,.06)}
 .stat span{color:#64748b;font-size:12px;font-weight:600}
 .stat strong{display:block;font-size:22px;margin-top:4px;color:#0f172a}
-.stat.due{border-color:#fde68a;background:#fffbeb;cursor:pointer}
-.stat.due span{color:#92400e}
-.stat.due strong{color:#b45309}
-.cust-due-alert{background:#fffbeb;border:1px solid #fcd34d;color:#92400e;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-.cust-due-alert strong{color:#b45309;font-size:15px}
+.stat.sales{border-color:#bfdbfe;background:#eff6ff}
+.stat.sales span{color:#1d4ed8}
+.stat.sales strong{color:#1e40af}
 .section-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px;flex-wrap:wrap}
 .section-head h2{font-size:16px;margin:0}
 .btn-primary{background:#2563eb;color:#fff;box-shadow:0 3px 10px rgba(37,99,235,.2)}
@@ -71,7 +69,6 @@ button:active{transform:scale(.96)}
 .field label{font-size:12px;font-weight:700;color:#475569}
 .field input{width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:10px 11px;background:#fff;transition:border-color .15s ease,box-shadow .15s ease}
 .field input:focus{outline:none;border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.12)}
-.field input.pending-box{background:#fffbeb;border-color:#fcd34d;color:#b45309;font-weight:800}
 .items{width:100%;border-collapse:collapse;font-size:13px}
 .items th{text-align:left;color:#64748b;font-size:11px;padding:8px 4px;border-bottom:1px solid #e2e8f0}
 .items td{padding:8px 4px;border-bottom:1px solid #e2e8f0}
@@ -113,7 +110,7 @@ button:active{transform:scale(.96)}
   <div class="stat"><span>Total</span><strong id="statTotal">0</strong></div>
   <div class="stat"><span>Pending</span><strong id="statPending">0</strong></div>
   <div class="stat"><span>Completed</span><strong id="statCompleted">0</strong></div>
-  <div class="stat due" onclick="openPendingDues()" title="Tap to view pending balances"><span>Pending Balance</span><strong id="statPendingBal">₹0.00</strong></div>
+  <div class="stat sales"><span>Total Sales</span><strong id="statTotalSales">₹0.00</strong></div>
  </div>
  <div class="card">
   <div class="section-head"><h2>Quick AI Billing</h2><button type="button" class="btn-primary" onclick="go('billing')">+ New bill</button></div>
@@ -140,10 +137,9 @@ button:active{transform:scale(.96)}
   </div>
   <div id="billingVoiceBanner" class="transcript hidden" style="margin-bottom:12px"></div>
   <div class="two">
-   <div class="field"><label>Customer name</label><input id="customerName" placeholder="Customer name" oninput="checkCustomerPending()"></div>
-   <div class="field"><label>Phone number (+91 or 10 digits)</label><input id="customerPhone" inputmode="tel" placeholder="+91 98490 12345" oninput="checkCustomerPending()" onblur="this.value=cleanPhone(this.value);checkCustomerPending()"></div>
+   <div class="field"><label>Customer name</label><input id="customerName" placeholder="Customer name"></div>
+   <div class="field"><label>Phone number (+91 or 10 digits)</label><input id="customerPhone" inputmode="tel" placeholder="+91 98490 12345" onblur="this.value=cleanPhone(this.value)"></div>
   </div>
-  <div id="customerPendingBanner" class="cust-due-alert hidden"></div>
   <div class="two">
    <div class="field"><label>Order date</label><input id="orderDate" type="date"></div>
    <div class="field"><label>Delivery date (optional)</label><input id="deliveryDate" type="date"></div>
@@ -162,18 +158,17 @@ button:active{transform:scale(.96)}
    </table>
   </div>
 
-  <!-- Advance Paid & Pending Balance Left side-by-side before bill generation -->
+  <!-- 3 Separate Balance Fields: Total Amount (kept as is) + Advance Paid + Manual Pending Balance -->
   <div style="margin-top:14px">
    <div class="two">
-    <div class="field"><label>Advance / Amount paid (₹)</label><input id="amountPaid" type="number" min="0" step="0.01" value="0" oninput="updateTotals()"></div>
-    <div class="field"><label>Pending balance left (₹)</label><input id="pendingLeftInput" class="pending-box" type="text" value="₹0.00" readonly></div>
+    <div class="field"><label>Advance paid (₹)</label><input id="amountPaid" type="number" min="0" step="0.01" value="0" oninput="updateTotals()"></div>
+    <div class="field"><label>Pending balance (₹) — previous/rest</label><input id="pendingBalanceInput" type="number" min="0" step="0.01" value="0" oninput="updateTotals()" placeholder="0"></div>
    </div>
    <div class="field"><label>Notes (optional)</label><input id="notes" placeholder="Optional notes"></div>
    <div style="max-width:340px;margin:8px 0 0 auto">
-    <div class="total-line"><span>Subtotal</span><strong id="subtotal">₹0.00</strong></div>
+    <div class="total-line grand"><span>Total amount</span><strong id="subtotal">₹0.00</strong></div>
     <div class="total-line"><span>Advance paid</span><strong id="paidLabel">₹0.00</strong></div>
-    <div class="total-line grand"><span>Pending balance left</span><strong id="balance">₹0.00</strong></div>
-    <div id="combinedDueLine" class="total-line hidden" style="color:#b45309;font-weight:700"><span>Total customer due (incl. old)</span><strong id="combinedBalance">₹0.00</strong></div>
+    <div class="total-line" style="color:#b45309;font-weight:700"><span>Pending balance</span><strong id="balance">₹0.00</strong></div>
    </div>
   </div>
 
@@ -188,10 +183,7 @@ button:active{transform:scale(.96)}
  <div class="card">
   <div class="section-head">
    <h2>Order history</h2>
-   <div class="actions">
-    <button type="button" class="btn-light" id="pendingFilterBtn" onclick="togglePendingFilter()">Only Pending Dues</button>
-    <button type="button" class="btn-primary" onclick="go('billing')">+ New bill</button>
-   </div>
+   <button type="button" class="btn-primary" onclick="go('billing')">+ New bill</button>
   </div>
   <div class="field"><input id="orderSearch" placeholder="Search customer, phone or invoice..." oninput="renderOrders()"></div>
   <div id="ordersList"></div>
@@ -225,7 +217,7 @@ button:active{transform:scale(.96)}
 <script>
 const KEY='bolbill_orders_v1', SETTINGS='bolbill_settings_v2';
 const DEFAULT_KEY='gsk_'+'zwOo6juYlTbL12UpwZS6WGdyb3FYwD3NkzpyGpgWEPS8LLi83lUQ';
-let orders=[], rows=[], draft=null, activeInvoice=null, mediaRecorder=null, audioChunks=[], listening=false, voiceMode='replace', cachedChatModel='', onlyPending=false, existingCustDue=0;
+let orders=[], rows=[], draft=null, activeInvoice=null, mediaRecorder=null, audioChunks=[], listening=false, voiceMode='replace', cachedChatModel='';
 
 function money(n){return '₹'+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function today(){return new Date().toISOString().slice(0,10);}
@@ -262,50 +254,6 @@ function go(id){
  if(id==='orders')renderOrders();
 }
 
-function openPendingDues(){
- onlyPending=true;
- const btn=document.getElementById('pendingFilterBtn');
- if(btn)btn.classList.add('btn-primary');
- go('orders');
-}
-
-function togglePendingFilter(){
- onlyPending=!onlyPending;
- const btn=document.getElementById('pendingFilterBtn');
- if(btn){
-  btn.classList.toggle('btn-primary',onlyPending);
-  btn.classList.toggle('btn-light',!onlyPending);
- }
- renderOrders();
-}
-
-function checkCustomerPending(){
- const name=(document.getElementById('customerName')?.value||'').trim().toLowerCase();
- const phone=cleanPhone(document.getElementById('customerPhone')?.value||'');
- const banner=document.getElementById('customerPendingBanner');
- if(!banner)return;
-
- const matches=orders.filter(o=>{
-  if(o.status!=='Pending')return false;
-  const due=Number(o.balance ?? (Number(o.total||0)-Number(o.paid||0)));
-  if(due<=0)return false;
-  if(phone.length===10 && cleanPhone(o.phone)===phone)return true;
-  if(name.length>=2 && (o.customerName||'').trim().toLowerCase()===name)return true;
-  return false;
- });
-
- existingCustDue=matches.reduce((s,o)=>s+Math.max(0,Number(o.balance ?? (Number(o.total||0)-Number(o.paid||0)))),0);
-
- if(existingCustDue>0){
-  const label=matches[0].customerName;
-  banner.innerHTML=`<span>⚠️ Old pending balance for <b>${safe(label)}</b> (${matches.length} bill${matches.length>1?'s':''})</span><strong>${money(existingCustDue)}</strong>`;
-  banner.classList.remove('hidden');
- }else{
-  banner.classList.add('hidden');
- }
- updateTotals();
-}
-
 function addItem(item){
  const row=(item&&typeof item==='object'&&!item.target)?{width:item.width??'',height:item.height??'',qty:item.qty??1,rate:item.rate??''}:{width:'',height:'',qty:1,rate:''};
  rows.push(row);
@@ -334,23 +282,12 @@ function updateTotals(){
   const el=document.getElementById('rowtotal'+i);
   if(el)el.textContent=money((Number(r.qty)||0)*(Number(r.rate)||0));
  });
- const total=sum(), paid=Number(document.getElementById('amountPaid').value)||0;
- const currentBal=total-paid;
+ const total=sum();
+ const paid=Number(document.getElementById('amountPaid').value)||0;
+ const pending=Number(document.getElementById('pendingBalanceInput').value)||0;
  document.getElementById('subtotal').textContent=money(total);
  document.getElementById('paidLabel').textContent=money(paid);
- document.getElementById('balance').textContent=money(currentBal);
- const pendingBox=document.getElementById('pendingLeftInput');
- if(pendingBox)pendingBox.value=money(currentBal);
-
- const combLine=document.getElementById('combinedDueLine');
- if(combLine){
-  if(existingCustDue>0){
-   document.getElementById('combinedBalance').textContent=money(existingCustDue+Math.max(0,currentBal));
-   combLine.classList.remove('hidden');
-  }else{
-   combLine.classList.add('hidden');
-  }
- }
+ document.getElementById('balance').textContent=money(pending);
 }
 
 function resetBill(){if(confirm('Clear current form?'))resetFormAfterSave();}
@@ -360,11 +297,10 @@ function resetFormAfterSave(){
  document.getElementById('customerPhone').value='';
  document.getElementById('deliveryDate').value='';
  document.getElementById('amountPaid').value='0';
+ document.getElementById('pendingBalanceInput').value='0';
  document.getElementById('notes').value='';
  document.getElementById('orderDate').value=today();
  document.getElementById('billingVoiceBanner').classList.add('hidden');
- document.getElementById('customerPendingBanner').classList.add('hidden');
- existingCustDue=0;
  rows=[];
  addItem();
 }
@@ -378,15 +314,18 @@ function collectDraft(){
  const items=source.map(r=>({width:Number(r.width),height:Number(r.height),qty:Number(r.qty),rate:Number(r.rate),total:Number(r.qty)*Number(r.rate)}));
  if(!items.length||items.some(x=>!(x.width>0&&x.height>0&&Number.isInteger(x.qty)&&x.qty>0&&Number.isFinite(x.rate)&&x.rate>=0)))throw Error('Please enter valid Width, Height, Qty, and Rate.');
  if(phone&&phone.length!==10)throw Error('Please enter a valid 10-digit Indian mobile number.');
- const total=items.reduce((s,x)=>s+x.total,0), paid=Number(document.getElementById('amountPaid').value);
- if(!Number.isFinite(paid)||paid<0||paid>total)throw Error('Invalid amount paid.');
- return {customerName:name,phone,items,total,paid,balance:total-paid,orderDate:document.getElementById('orderDate').value||today(),deliveryDate:document.getElementById('deliveryDate').value,notes:document.getElementById('notes').value.trim()};
+ const total=items.reduce((s,x)=>s+x.total,0);
+ const paid=Number(document.getElementById('amountPaid').value)||0;
+ const pending=Number(document.getElementById('pendingBalanceInput').value)||0;
+ if(!Number.isFinite(paid)||paid<0)throw Error('Invalid advance paid.');
+ if(!Number.isFinite(pending)||pending<0)throw Error('Invalid pending balance.');
+ return {customerName:name,phone,items,total,paid,balance:pending,orderDate:document.getElementById('orderDate').value||today(),deliveryDate:document.getElementById('deliveryDate').value,notes:document.getElementById('notes').value.trim()};
 }
 
 function saveBill(){
  try{
   draft=collectDraft();
-  document.getElementById('reviewContent').innerHTML=`<p><b>${safe(draft.customerName)}</b>${draft.phone?' · +91 '+safe(draft.phone):''}</p><table class="items"><tr><th>Size</th><th>Qty</th><th>Rate</th><th>Total</th></tr>${draft.items.map(x=>`<tr><td>${x.width}×${x.height}</td><td>${x.qty}</td><td>${money(x.rate)}</td><td>${money(x.total)}</td></tr>`).join('')}</table><div class="total-line"><span>Advance Paid</span><b>${money(draft.paid)}</b></div><div class="total-line"><span>Pending Balance Left</span><b style="color:#b45309">${money(draft.balance)}</b></div><p class="total-line grand"><span>Total</span><b>${money(draft.total)}</b></p>`;
+  document.getElementById('reviewContent').innerHTML=`<p><b>${safe(draft.customerName)}</b>${draft.phone?' · +91 '+safe(draft.phone):''}</p><table class="items"><tr><th>Size</th><th>Qty</th><th>Rate</th><th>Total</th></tr>${draft.items.map(x=>`<tr><td>${x.width}×${x.height}</td><td>${x.qty}</td><td>${money(x.rate)}</td><td>${money(x.total)}</td></tr>`).join('')}</table><p class="total-line grand"><span>Total Amount</span><b>${money(draft.total)}</b></p><div class="total-line"><span>Advance Paid</span><b>${money(draft.paid)}</b></div><div class="total-line" style="color:#b45309;font-weight:700"><span>Pending Balance</span><b>${money(draft.balance)}</b></div>`;
   document.getElementById('reviewModal').classList.add('open');
  }catch(e){alert(e.message);}
 }
@@ -405,24 +344,23 @@ function confirmBill(){
 
 function renderAll(){
  document.getElementById('statTotal').textContent=orders.length;
- const pendingOrders=orders.filter(o=>o.status==='Pending');
- document.getElementById('statPending').textContent=pendingOrders.length;
+ document.getElementById('statPending').textContent=orders.filter(o=>o.status==='Pending').length;
  document.getElementById('statCompleted').textContent=orders.filter(o=>o.status==='Completed').length;
- const totalPendingBal=pendingOrders.reduce((s,o)=>s+Math.max(0,Number(o.balance ?? (Number(o.total||0)-Number(o.paid||0)))),0);
- document.getElementById('statPendingBal').textContent=money(totalPendingBal);
+ const totalSales=orders.reduce((s,o)=>s+Number(o.total||0),0);
+ document.getElementById('statTotalSales').textContent=money(totalSales);
  document.getElementById('recentOrders').innerHTML=orders.slice(0,4).map(orderHTML).join('')||'<p style="color:#64748b">No bills yet.</p>';
  renderOrders();
 }
 
 function orderHTML(o){
- const due=Math.max(0,Number(o.balance ?? (Number(o.total||0)-Number(o.paid||0))));
+ const due=Math.max(0,Number(o.balance||0));
  return `<div class="order">
   <div class="order-top">
    <div><b>${safe(o.customerName)}</b> <span style="color:#64748b;font-size:12px">· ${safe(o.invoice)}</span></div>
    <span class="badge ${o.status}">${o.status}</span>
   </div>
   <div class="order-meta">${safe(o.orderDate)} · ${o.items.length} item(s)${o.phone?' · +91 '+safe(o.phone):''}</div>
-  <div style="margin:8px 0;font-size:15px"><b>${money(o.total)}</b> ${due>0?`<span class="due-pill">Pending: ${money(due)}</span>`:`<span style="color:#15803d;font-size:13px;margin-left:6px">Paid in full</span>`}</div>
+  <div style="margin:8px 0;font-size:15px"><b>Total: ${money(o.total)}</b> <span style="color:#64748b;font-size:13px">· Paid: ${money(o.paid||0)}</span>${due>0?`<span class="due-pill">Pending: ${money(due)}</span>`:''}</div>
   <div class="actions">
    <button type="button" class="btn-green" onclick="shareOrderPhotoById('${o.id}')">📤 Share Photo</button>
    <button type="button" class="btn-light" onclick="showInvoiceById('${o.id}')">View Bill</button>
@@ -434,15 +372,7 @@ function orderHTML(o){
 
 function renderOrders(){
  const q=(document.getElementById('orderSearch')?.value||'').toLowerCase();
- const list=orders.filter(o=>{
-  const matchesQ=`${o.customerName} ${o.invoice} ${o.phone||''}`.toLowerCase().includes(q);
-  if(!matchesQ)return false;
-  if(onlyPending){
-   const due=Math.max(0,Number(o.balance ?? (Number(o.total||0)-Number(o.paid||0))));
-   return o.status==='Pending' && due>0;
-  }
-  return true;
- });
+ const list=orders.filter(o=>`${o.customerName} ${o.invoice} ${o.phone||''}`.toLowerCase().includes(q));
  document.getElementById('ordersList').innerHTML=list.map(orderHTML).join('')||'<p style="color:#64748b">No orders found.</p>';
 }
 
@@ -450,8 +380,6 @@ function completeOrder(id){
  const o=orders.find(x=>x.id===id);
  if(o){
   o.status='Completed';
-  o.paid=Number(o.total||0);
-  o.balance=0;
   persist();
   renderAll();
  }
@@ -521,10 +449,10 @@ function invoiceCanvas(o){
  ctx.beginPath();ctx.moveTo(pad,y-26);ctx.lineTo(W-pad,y-26);ctx.stroke();
 
  ctx.fillStyle='#111827';ctx.font='bold 26px Arial';
- ctx.fillText('GRAND TOTAL: Rs. '+o.total.toFixed(2),pad,y);
+ ctx.fillText('TOTAL AMOUNT: Rs. '+Number(o.total||0).toFixed(2),pad,y);
 
  y+=38;ctx.font='18px Arial';ctx.fillStyle='#374151';
- ctx.fillText('Advance Paid: Rs. '+o.paid.toFixed(2)+'   |   Pending Balance: Rs. '+o.balance.toFixed(2),pad,y);
+ ctx.fillText('Advance Paid: Rs. '+Number(o.paid||0).toFixed(2)+'   |   Pending Balance: Rs. '+Number(o.balance||0).toFixed(2),pad,y);
 
  if(o.deliveryDate){y+=34;ctx.fillText('Delivery Date: '+o.deliveryDate,pad,y);}
  if(o.notes){y+=34;ctx.fillText('Note: '+o.notes.slice(0,65),pad,y);}
@@ -671,7 +599,6 @@ function applySingleItemOrder(data){
  if(data.phone)document.getElementById('customerPhone').value=cleanPhone(data.phone);
  if(data.paid>0)document.getElementById('amountPaid').value=data.paid;
  if(data.notes)document.getElementById('notes').value=data.notes;
- checkCustomerPending();
 
  const it=data.item||(Array.isArray(data.items)?data.items[0]:null);
  if(it&&(it.width>0||it.height>0)){
