@@ -18,20 +18,23 @@ button:active{transform:scale(.96)}
 .brand h1{font-size:19px;margin:0;letter-spacing:-.2px}
 .brand p{font-size:12px;color:#64748b;margin:1px 0 0}
 .pill{font-size:12px;color:#0f766e;background:#ccfbf1;padding:6px 11px;border-radius:20px;font-weight:700;display:inline-flex;align-items:center;gap:5px}
-.tabs{display:flex;gap:8px;margin-bottom:16px;background:#e2e8f0;padding:5px;border-radius:14px}
-.tab{flex:1;background:transparent;color:#475569;padding:9px 12px;border-radius:10px}
+.tabs{display:flex;gap:6px;margin-bottom:16px;background:#e2e8f0;padding:5px;border-radius:14px;overflow-x:auto}
+.tab{flex:1;background:transparent;color:#475569;padding:9px 10px;border-radius:10px;white-space:nowrap;font-size:14px}
 .tab.active{background:#fff;color:#0f172a;box-shadow:0 2px 6px rgba(15,23,42,.08)}
 .view{display:none;animation:fadeSlide .22s ease-out}
 .view.active{display:block}
 @keyframes fadeSlide{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
-.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
 .stat,.card{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 4px 16px rgba(15,23,42,.03);transition:transform .18s ease,box-shadow .18s ease}
 .stat:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(15,23,42,.06)}
 .stat span{color:#64748b;font-size:12px;font-weight:600}
-.stat strong{display:block;font-size:22px;margin-top:4px;color:#0f172a}
+.stat strong{display:block;font-size:20px;margin-top:4px;color:#0f172a}
 .stat.sales{border-color:#bfdbfe;background:#eff6ff}
 .stat.sales span{color:#1d4ed8}
 .stat.sales strong{color:#1e40af}
+.stat.purch{border-color:#fbcfe8;background:#fdf2f8;cursor:pointer}
+.stat.purch span{color:#9d174d}
+.stat.purch strong{color:#be185d}
 .section-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px;flex-wrap:wrap}
 .section-head h2{font-size:16px;margin:0}
 .btn-primary{background:#2563eb;color:#fff;box-shadow:0 3px 10px rgba(37,99,235,.2)}
@@ -65,6 +68,7 @@ button:active{transform:scale(.96)}
 
 .transcript{margin-top:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:11px;padding:10px 12px;font-size:13px;color:#334155;transition:all .2s ease}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
 .field{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
 .field label{font-size:12px;font-weight:700;color:#475569}
 .field input{width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:10px 11px;background:#fff;transition:border-color .15s ease,box-shadow .15s ease}
@@ -78,19 +82,28 @@ button:active{transform:scale(.96)}
 .total-line{display:flex;justify-content:space-between;padding:6px 0;color:#475569}
 .total-line.grand{font-size:19px;color:#0f172a;font-weight:800;border-top:1px solid #e2e8f0;margin-top:6px;padding-top:10px}
 .actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.order{border:1px solid #e2e8f0;border-radius:14px;padding:14px;margin-top:10px;background:#fafcff;animation:fadeSlide .25s ease-out}
+.order{border:1px solid #e2e8f0;border-radius:14px;padding:14px;margin-top:10px;background:#fafcff;cursor:pointer;transition:border-color .15s ease,background .15s ease;animation:fadeSlide .25s ease-out}
+.order:hover{border-color:#93c5fd;background:#f8fbff}
 .order-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .order-meta{font-size:12px;color:#64748b;margin-top:2px}
 .badge{font-size:11px;font-weight:700;padding:4px 9px;border-radius:20px;background:#fef3c7;color:#92400e;white-space:nowrap}
 .badge.Completed{background:#dcfce7;color:#15803d}
 .due-pill{display:inline-block;background:#fef3c7;color:#b45309;font-weight:700;font-size:12.5px;padding:2px 8px;border-radius:8px;margin-left:6px}
+.till-date-banner{background:#eff6ff;border:1px solid #93c5fd;border-radius:14px;padding:13px 15px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.till-date-banner strong{color:#1e40af;font-size:17px}
+.supplier-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-bottom:10px}
+.sup-card{border:1px solid #e2e8f0;border-radius:14px;padding:12px;background:#f8fafc;cursor:pointer;transition:all .15s ease}
+.sup-card:hover{border-color:#2563eb;background:#eff6ff}
+.sup-card.active{border-color:#2563eb;background:#eff6ff;box-shadow:0 2px 8px rgba(37,99,235,.12)}
+.sup-name{font-weight:800;font-size:14.5px;color:#0f172a;margin-bottom:4px}
+.sup-nums{font-size:12.5px;color:#475569;display:flex;justify-content:space-between;margin-top:3px}
 .modal{position:fixed;inset:0;background:rgba(15,23,42,.65);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:14px;z-index:20}
 .modal.open{display:flex}
 .modal-box{width:min(520px,100%);max-height:92vh;overflow:auto;background:#fff;border-radius:20px;padding:18px;box-shadow:0 20px 40px rgba(0,0,0,.2);animation:popIn .2s cubic-bezier(.2,1,.3,1)}
 @keyframes popIn{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
 .hidden{display:none!important}
 .phone-chip{font-size:12px;background:#eff6ff;color:#1d4ed8;padding:6px 10px;border-radius:9px;font-weight:700;cursor:pointer}
-@media(max-width:640px){.two{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:640px){.two,.three{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body>
@@ -104,6 +117,7 @@ button:active{transform:scale(.96)}
  <button type="button" class="tab active" id="tab-dashboard" onclick="go('dashboard')">Dashboard</button>
  <button type="button" class="tab" id="tab-billing" onclick="go('billing')">Create bill</button>
  <button type="button" class="tab" id="tab-orders" onclick="go('orders')">Orders</button>
+ <button type="button" class="tab" id="tab-purchases" onclick="go('purchases')">Purchases</button>
 </nav>
 
 <section id="dashboard" class="view active">
@@ -112,6 +126,7 @@ button:active{transform:scale(.96)}
   <div class="stat"><span>Pending</span><strong id="statPending">0</strong></div>
   <div class="stat"><span>Completed</span><strong id="statCompleted">0</strong></div>
   <div class="stat sales"><span>Total Sales</span><strong id="statTotalSales">₹0.00</strong></div>
+  <div class="stat purch" onclick="go('purchases')"><span>Total Purchases</span><strong id="statTotalPurchases">₹0.00</strong></div>
  </div>
  <div class="card">
   <div class="section-head"><h2>Quick AI Billing</h2><button type="button" class="btn-primary" onclick="go('billing')">+ New bill</button></div>
@@ -127,7 +142,7 @@ button:active{transform:scale(.96)}
   </div>
   <div id="voiceStatus" class="transcript">Mic dabayein aur item bolein. Bolne ke baad dubara dabayein.</div>
  </div>
- <div class="card"><div class="section-head"><h2>Recent orders</h2></div><div id="recentOrders"></div></div>
+ <div class="card"><div class="section-head"><h2>Recent orders</h2><span style="font-size:12px;color:#64748b">Tap any bill to see customer's total till date</span></div><div id="recentOrders"></div></div>
 </section>
 
 <section id="billing" class="view">
@@ -138,9 +153,10 @@ button:active{transform:scale(.96)}
   </div>
   <div id="billingVoiceBanner" class="transcript hidden" style="margin-bottom:12px"></div>
   <div class="two">
-   <div class="field"><label>Customer name</label><input id="customerName" placeholder="Customer name"></div>
+   <div class="field"><label>Customer name</label><input id="customerName" list="customerNames" placeholder="Customer name"></div>
    <div class="field"><label>Phone number (+91 or 10 digits)</label><input id="customerPhone" inputmode="tel" placeholder="+91 98490 12345" onblur="this.value=cleanPhone(this.value)"></div>
   </div>
+  <datalist id="customerNames"></datalist>
   <div class="two">
    <div class="field"><label>Order date</label><input id="orderDate" type="date"></div>
    <div class="field"><label>Delivery date (optional)</label><input id="deliveryDate" type="date"></div>
@@ -200,8 +216,52 @@ button:active{transform:scale(.96)}
    <h2>Order history</h2>
    <button type="button" class="btn-primary" onclick="go('billing')">+ New bill</button>
   </div>
+  <div id="selectedCustomerSummary" class="till-date-banner hidden"></div>
   <div class="field"><input id="orderSearch" placeholder="Search customer, shape, phone or invoice..." oninput="renderOrders()"></div>
   <div id="ordersList"></div>
+ </div>
+</section>
+
+<!-- PURCHASES SECTION (RAW MATERIALS & GOODS + PERSON-WISE TOTALS) -->
+<section id="purchases" class="view">
+ <div class="card">
+  <div class="section-head">
+   <h2>Add Raw Material / Goods Purchase</h2>
+   <button type="button" class="btn-primary" id="purchMicBtn" onclick="toggleVoice('purchase')">🎙 Speak Purchase</button>
+  </div>
+  <div id="purchVoiceBanner" class="transcript hidden" style="margin-bottom:12px"></div>
+  <div class="two">
+   <div class="field"><label>Supplier / Person Name</label><input id="purchPerson" list="supplierNames" placeholder="e.g. Sharma Moulding / Raju"></div>
+   <div class="field"><label>Phone (optional)</label><input id="purchPhone" inputmode="tel" placeholder="98490 12345" onblur="this.value=cleanPhone(this.value)"></div>
+  </div>
+  <datalist id="supplierNames"></datalist>
+  <div class="two">
+   <div class="field"><label>Materials / Goods Bought</label><input id="purchItems" placeholder="e.g. Gold patti 20 stick, Glass sheet"></div>
+   <div class="field"><label>Purchase Date</label><input id="purchDate" type="date"></div>
+  </div>
+  <div class="three">
+   <div class="field"><label>Total Amount (₹)</label><input id="purchTotal" type="number" min="0" step="0.01" value="0" oninput="updatePurchasePreview()"></div>
+   <div class="field"><label>Amount Paid (₹)</label><input id="purchPaid" type="number" min="0" step="0.01" value="0" oninput="updatePurchasePreview()"></div>
+   <div class="field"><label>Balance Due to Person (₹)</label><input id="purchDuePreview" type="text" value="₹0.00" readonly style="background:#f8fafc;font-weight:700;color:#b45309"></div>
+  </div>
+  <div class="actions">
+   <button type="button" class="btn-primary" onclick="addPurchase()">Save Purchase</button>
+   <button type="button" class="btn-light" onclick="resetPurchaseForm()">Clear</button>
+  </div>
+ </div>
+
+ <div class="card">
+  <div class="section-head">
+   <h2>Person / Supplier Totals</h2>
+   <button type="button" class="btn-light hidden" id="clearSupFilterBtn" onclick="setSupplierFilter('')">Show All</button>
+  </div>
+  <div id="supplierTotalsGrid" class="supplier-grid"></div>
+ </div>
+
+ <div class="card">
+  <div class="section-head"><h2>Purchase Entries</h2></div>
+  <div class="field"><input id="purchSearch" placeholder="Search supplier, material or phone..." oninput="renderPurchases()"></div>
+  <div id="purchasesList"></div>
  </div>
 </section>
 </div>
@@ -216,7 +276,7 @@ button:active{transform:scale(.96)}
  <div class="section-head"><h2>Settings</h2><button type="button" class="btn-light" onclick="hideSettings()">✕</button></div>
  <div class="field"><label>Shop Name (Printed on Bill)</label><input id="shopName" placeholder="e.g. Kankani Photo Frames"></div>
  <div class="field"><label>Groq API Key (Pre-configured)</label><input id="groqKey" type="password" placeholder="gsk_..."></div>
- <div class="actions"><button type="button" class="btn-primary" onclick="saveSettings()">Save</button><button type="button" class="btn-light" onclick="exportBackup()">Backup JSON</button></div>
+ <div class="actions"><button type="button" class="btn-primary" onclick="saveSettings()">Save</button></div>
 </div></div>
 
 <div class="modal" id="invoiceModal"><div class="modal-box">
@@ -230,9 +290,9 @@ button:active{transform:scale(.96)}
 </div></div>
 
 <script>
-const KEY='bolbill_orders_v1', SETTINGS='bolbill_settings_v2';
+const KEY='bolbill_orders_v1', PURCH_KEY='bolbill_purchases_v1', SETTINGS='bolbill_settings_v2';
 const DEFAULT_KEY='gsk_'+'zwOo6juYlTbL12UpwZS6WGdyb3FYwD3NkzpyGpgWEPS8LLi83lUQ';
-let orders=[], rows=[], draft=null, activeInvoice=null, mediaRecorder=null, audioChunks=[], listening=false, voiceMode='replace', cachedChatModel='';
+let orders=[], purchases=[], rows=[], draft=null, activeInvoice=null, mediaRecorder=null, audioChunks=[], listening=false, voiceMode='replace', cachedChatModel='', activeSupplierFilter='', activeCustomerFilter='';
 
 function money(n){return '₹'+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function today(){return new Date().toISOString().slice(0,10);}
@@ -258,8 +318,12 @@ function applyShopBranding(){
  if(s.shopName)document.getElementById('headerShopTitle').textContent=s.shopName;
 }
 
-function read(){try{orders=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(orders))orders=[];}catch(e){orders=[];}}
+function read(){
+ try{orders=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(orders))orders=[];}catch(e){orders=[];}
+ try{purchases=JSON.parse(localStorage.getItem(PURCH_KEY)||'[]');if(!Array.isArray(purchases))purchases=[];}catch(e){purchases=[];}
+}
 function persist(){localStorage.setItem(KEY,JSON.stringify(orders));}
+function persistPurchases(){localStorage.setItem(PURCH_KEY,JSON.stringify(purchases));}
 
 function go(id){
  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===id));
@@ -267,6 +331,7 @@ function go(id){
  const activeTab=document.getElementById('tab-'+id);
  if(activeTab)activeTab.classList.add('active');
  if(id==='orders')renderOrders();
+ if(id==='purchases')renderPurchases();
 }
 
 function addItem(item){
@@ -317,6 +382,7 @@ function resetFormAfterSave(){
  document.getElementById('notes').value='';
  document.getElementById('orderDate').value=today();
  document.getElementById('billingVoiceBanner').classList.add('hidden');
+ draft=null;
  rows=[];
  addItem();
 }
@@ -368,6 +434,7 @@ function saveBill(){
 }
 
 function closeReview(){document.getElementById('reviewModal').classList.remove('open');}
+
 function confirmBill(){
  if(!draft)return;
  const order={id:'id-'+Date.now(),invoice:'INV-'+Date.now().toString().slice(-6),...draft,status:'Pending'};
@@ -385,21 +452,36 @@ function renderAll(){
  document.getElementById('statCompleted').textContent=orders.filter(o=>o.status==='Completed').length;
  const totalSales=orders.reduce((s,o)=>s+Number(o.total||0),0);
  document.getElementById('statTotalSales').textContent=money(totalSales);
+ const totalPurch=purchases.reduce((s,p)=>s+Number(p.total||0),0);
+ document.getElementById('statTotalPurchases').textContent=money(totalPurch);
  document.getElementById('recentOrders').innerHTML=orders.slice(0,4).map(orderHTML).join('')||'<p style="color:#64748b">No bills yet.</p>';
+ renderOrders();
+ renderPurchases();
+}
+
+function inspectCustomerFromBill(id){
+ const o=orders.find(x=>x.id===id);
+ if(!o)return;
+ activeCustomerFilter=(o.customerName||'Walk-in Customer').trim();
+ go('orders');
+}
+
+function clearCustomerFilter(){
+ activeCustomerFilter='';
  renderOrders();
 }
 
 function orderHTML(o){
  const due=Math.max(0,Number(o.balance||0));
  const tags=o.items.map(x=>x.spec).filter(Boolean);
- return `<div class="order">
+ return `<div class="order" onclick="inspectCustomerFromBill('${o.id}')" title="Tap to view till-date sales for ${safe(o.customerName)}">
   <div class="order-top">
    <div><b>${safe(o.customerName)}</b> <span style="color:#64748b;font-size:12px">· ${safe(o.invoice)}</span></div>
    <span class="badge ${o.status}">${o.status}</span>
   </div>
   <div class="order-meta">${safe(o.orderDate)} · ${o.items.length} item(s)${tags.length?' · '+safe(tags.join(', ')):''}${o.phone?' · +91 '+safe(o.phone):''}</div>
   <div style="margin:8px 0;font-size:15px"><b>Total: ${money(o.total)}</b> <span style="color:#64748b;font-size:13px">· Paid: ${money(o.paid||0)}</span>${due>0?`<span class="due-pill">Pending: ${money(due)}</span>`:''}</div>
-  <div class="actions">
+  <div class="actions" onclick="event.stopPropagation()">
    <button type="button" class="btn-green" onclick="shareOrderPhotoById('${o.id}')">📤 Share Photo</button>
    <button type="button" class="btn-light" onclick="showInvoiceById('${o.id}')">View Bill</button>
    ${o.status==='Pending'?`<button type="button" class="btn-light" onclick="completeOrder('${o.id}')">✓ Done</button>`:''}
@@ -409,8 +491,35 @@ function orderHTML(o){
 }
 
 function renderOrders(){
+ const custDl=document.getElementById('customerNames');
+ const summaryEl=document.getElementById('selectedCustomerSummary');
+
+ const uniqueNames=[...new Set(orders.map(o=>(o.customerName||'').trim()).filter(Boolean))];
+ if(custDl)custDl.innerHTML=uniqueNames.map(n=>`<option value="${safe(n)}">`).join('');
+
+ if(summaryEl){
+  if(activeCustomerFilter){
+   const custOrders=orders.filter(o=>(o.customerName||'Walk-in Customer').trim().toLowerCase()===activeCustomerFilter.toLowerCase());
+   const tillDateSales=custOrders.reduce((s,o)=>s+Number(o.total||0),0);
+   const tillDatePaid=custOrders.reduce((s,o)=>s+Number(o.paid||0),0);
+   const tillDatePending=custOrders.reduce((s,o)=>s+Math.max(0,Number(o.balance||0)),0);
+   summaryEl.innerHTML=`<div>
+    <div style="font-size:12px;color:#1d4ed8;font-weight:700">TILL-DATE SALES TO ${safe(activeCustomerFilter.toUpperCase())} (${custOrders.length} bill${custOrders.length>1?'s':''})</div>
+    <strong>${money(tillDateSales)}</strong>
+    <span style="font-size:12.5px;color:#475569;margin-left:8px">Paid: ${money(tillDatePaid)} · Pending: ${money(tillDatePending)}</span>
+   </div>
+   <button type="button" class="btn-light" onclick="clearCustomerFilter()">Show All</button>`;
+   summaryEl.classList.remove('hidden');
+  }else{
+   summaryEl.classList.add('hidden');
+  }
+ }
+
  const q=(document.getElementById('orderSearch')?.value||'').toLowerCase();
- const list=orders.filter(o=>`${o.customerName} ${o.invoice} ${o.phone||''} ${o.items.map(x=>x.spec||'').join(' ')}`.toLowerCase().includes(q));
+ const list=orders.filter(o=>{
+  if(activeCustomerFilter && (o.customerName||'Walk-in Customer').trim().toLowerCase()!==activeCustomerFilter.toLowerCase())return false;
+  return `${o.customerName} ${o.invoice} ${o.phone||''} ${o.items.map(x=>x.spec||'').join(' ')}`.toLowerCase().includes(q);
+ });
  document.getElementById('ordersList').innerHTML=list.map(orderHTML).join('')||'<p style="color:#64748b">No orders found.</p>';
 }
 
@@ -431,6 +540,132 @@ function deleteOrder(id){
   persist();
   renderAll();
  }
+}
+
+/* PURCHASES & PERSON-WISE TOTALS */
+function updatePurchasePreview(){
+ const t=Number(document.getElementById('purchTotal').value)||0;
+ const p=Number(document.getElementById('purchPaid').value)||0;
+ document.getElementById('purchDuePreview').value=money(Math.max(0,t-p));
+}
+
+function resetPurchaseForm(){
+ document.getElementById('purchPerson').value='';
+ document.getElementById('purchPhone').value='';
+ document.getElementById('purchItems').value='';
+ document.getElementById('purchDate').value=today();
+ document.getElementById('purchTotal').value='0';
+ document.getElementById('purchPaid').value='0';
+ document.getElementById('purchVoiceBanner').classList.add('hidden');
+ updatePurchasePreview();
+}
+
+function addPurchase(){
+ const person=document.getElementById('purchPerson').value.trim();
+ const phone=cleanPhone(document.getElementById('purchPhone').value);
+ const items=document.getElementById('purchItems').value.trim()||'Raw Materials';
+ const date=document.getElementById('purchDate').value||today();
+ const total=Number(document.getElementById('purchTotal').value)||0;
+ const paid=Number(document.getElementById('purchPaid').value)||0;
+
+ if(!person){alert('Please enter the supplier / person name.');return;}
+ if(total<=0){alert('Please enter a valid Total Amount.');return;}
+ if(paid<0||paid>total){alert('Amount paid cannot exceed total amount.');return;}
+
+ purchases.unshift({
+  id:'pur-'+Date.now(),
+  person,
+  phone,
+  items,
+  date,
+  total,
+  paid,
+  due:total-paid
+ });
+ persistPurchases();
+ resetPurchaseForm();
+ renderAll();
+}
+
+function settlePurchase(id){
+ const p=purchases.find(x=>x.id===id);
+ if(p){
+  p.paid=p.total;
+  p.due=0;
+  persistPurchases();
+  renderAll();
+ }
+}
+
+function deletePurchase(id){
+ const p=purchases.find(x=>x.id===id);
+ if(!p)return;
+ if(confirm(`Delete purchase from ${p.person} (${money(p.total)})?`)){
+  purchases=purchases.filter(x=>x.id!==id);
+  persistPurchases();
+  renderAll();
+ }
+}
+
+function setSupplierFilter(name){
+ activeSupplierFilter=(activeSupplierFilter.toLowerCase()===name.toLowerCase())?'':name;
+ renderPurchases();
+}
+
+function renderPurchases(){
+ const grid=document.getElementById('supplierTotalsGrid');
+ const listEl=document.getElementById('purchasesList');
+ const clearBtn=document.getElementById('clearSupFilterBtn');
+ const dl=document.getElementById('supplierNames');
+ if(!grid||!listEl)return;
+
+ const map={};
+ purchases.forEach(p=>{
+  const key=(p.person||'Unknown').trim();
+  const norm=key.toLowerCase();
+  if(!map[norm])map[norm]={name:key,total:0,paid:0,due:0,count:0};
+  map[norm].total+=Number(p.total||0);
+  map[norm].paid+=Number(p.paid||0);
+  map[norm].due+=Math.max(0,Number(p.due ?? (Number(p.total||0)-Number(p.paid||0))));
+  map[norm].count+=1;
+ });
+
+ const suppliers=Object.values(map).sort((a,b)=>b.total-a.total);
+ if(dl)dl.innerHTML=suppliers.map(s=>`<option value="${safe(s.name)}">`).join('');
+
+ grid.innerHTML=suppliers.map(s=>{
+  const isAct=activeSupplierFilter && activeSupplierFilter.toLowerCase()===s.name.toLowerCase();
+  return `<div class="sup-card ${isAct?'active':''}" onclick="setSupplierFilter('${safe(s.name).replace(/'/g,"\\'")}')">
+   <div class="sup-name">${safe(s.name)} <span style="font-weight:500;color:#64748b;font-size:12px">(${s.count})</span></div>
+   <div class="sup-nums"><span>Total Bought:</span><b>${money(s.total)}</b></div>
+   <div class="sup-nums"><span>Paid:</span><span style="color:#15803d;font-weight:600">${money(s.paid)}</span></div>
+   <div class="sup-nums"><span>Due:</span><b style="color:${s.due>0?'#b45309':'#64748b'}">${money(s.due)}</b></div>
+  </div>`;
+ }).join('')||'<p style="color:#64748b;margin:0">No supplier purchases recorded yet.</p>';
+
+ if(clearBtn)clearBtn.classList.toggle('hidden',!activeSupplierFilter);
+
+ const q=(document.getElementById('purchSearch')?.value||'').toLowerCase();
+ const filtered=purchases.filter(p=>{
+  if(activeSupplierFilter && (p.person||'').trim().toLowerCase()!==activeSupplierFilter.toLowerCase())return false;
+  return `${p.person} ${p.items} ${p.phone||''}`.toLowerCase().includes(q);
+ });
+
+ listEl.innerHTML=filtered.map(p=>{
+  const due=Math.max(0,Number(p.due ?? (Number(p.total||0)-Number(p.paid||0))));
+  return `<div class="order" onclick="setSupplierFilter('${safe(p.person).replace(/'/g,"\\'")}')">
+   <div class="order-top">
+    <div><b>${safe(p.person)}</b> <span style="color:#64748b;font-size:12px">· ${safe(p.date)}</span></div>
+    <span class="badge ${due===0?'Completed':''}">${due===0?'Paid':'Due: '+money(due)}</span>
+   </div>
+   <div class="order-meta">${safe(p.items)}${p.phone?' · +91 '+safe(p.phone):''}</div>
+   <div style="margin:8px 0;font-size:15px"><b>Total: ${money(p.total)}</b> <span style="color:#64748b;font-size:13px">· Paid: ${money(p.paid)}</span></div>
+   <div class="actions" onclick="event.stopPropagation()">
+    ${due>0?`<button type="button" class="btn-green" onclick="settlePurchase('${p.id}')">✓ Mark Paid</button>`:''}
+    <button type="button" class="btn-danger" onclick="deletePurchase('${p.id}')">Delete</button>
+   </div>
+  </div>`;
+ }).join('')||'<p style="color:#64748b">No purchase entries found.</p>';
 }
 
 function showInvoiceById(id){const o=orders.find(x=>x.id===id);if(o)showInvoice(o);}
@@ -544,6 +779,8 @@ function setVoiceMessage(msg){
  document.getElementById('voiceStatus').textContent=msg;
  const b=document.getElementById('billingVoiceBanner');
  b.textContent=msg;b.classList.remove('hidden');
+ const pb=document.getElementById('purchVoiceBanner');
+ if(pb){pb.textContent=msg;pb.classList.remove('hidden');}
 }
 
 function setMicUI(active){
@@ -553,9 +790,12 @@ function setMicUI(active){
  document.getElementById('eqBars').classList.toggle('active',active);
  const bMic=document.getElementById('billingMicBtn');
  const addMic=document.getElementById('voiceAddBtn');
+ const pMic=document.getElementById('purchMicBtn');
  if(active && voiceMode==='append'){
   addMic.textContent='🛑 Stop & Add';
   addMic.classList.add('btn-listening');
+ }else if(active && voiceMode==='purchase'){
+  if(pMic){pMic.textContent='🛑 Stop & Fill';pMic.classList.add('btn-listening');}
  }else if(active){
   bMic.textContent='🛑 Stop & Fill';
   bMic.classList.add('btn-listening');
@@ -564,6 +804,7 @@ function setMicUI(active){
   bMic.classList.remove('btn-listening');
   addMic.textContent='🎙 + Speak New Item';
   addMic.classList.remove('btn-listening');
+  if(pMic){pMic.textContent='🎙 Speak Purchase';pMic.classList.remove('btn-listening');}
  }
 }
 
@@ -603,15 +844,39 @@ async function toggleVoice(mode='replace'){
     const fd=new FormData();
     fd.append('file',blob,'order.webm');
     fd.append('model','whisper-large-v3');
-    fd.append('prompt','Photo frame shop order in Hindi and English: shapes like circle, square, oval, round, special patti like gold patti, silver patti, box frame, teak, lamination, mirror, glass, width by height, quantity, rate in rupees, jama, pending balance, customer name.');
+    fd.append('prompt',voiceMode==='purchase'
+     ?'Photo frame shop raw material purchase in Hindi and English: supplier name, patti, glass, MDF board, glue, total amount, paid amount.'
+     :'Photo frame shop order in Hindi and English: shapes like circle, square, oval, round, special patti like gold patti, silver patti, box frame, teak, lamination, mirror, glass, width by height, quantity, rate in rupees, jama, pending balance, customer name.');
     const sttRes=await fetch('https://api.groq.com/openai/v1/audio/transcriptions',{method:'POST',headers:{'Authorization':'Bearer '+apiKey},body:fd});
     const sttRaw=await sttRes.text();
     if(!sttRes.ok)throw new Error('Whisper: '+sttRaw);
     const transcript=(JSON.parse(sttRaw).text||'').trim();
     if(!transcript)throw new Error('No speech heard.');
-    setVoiceMessage('Heard: "'+transcript+'" — Filling item...');
+    setVoiceMessage('Heard: "'+transcript+'" — Filling...');
 
     const activeModel=await getActiveGroqModel(apiKey);
+    if(voiceMode==='purchase'){
+     const pSys='Extract a raw-material/goods purchase entry from this Hindi/English shop note into strict JSON ONLY (no markdown): {"person":"","phone":"","items":"","total":0,"paid":0}. Convert Hindi/English number words to digits. "diya/paid/jama" = paid.';
+     const llmRes=await fetch('https://api.groq.com/openai/v1/chat/completions',{
+      method:'POST',
+      headers:{'Authorization':'Bearer '+apiKey,'Content-Type':'application/json'},
+      body:JSON.stringify({model:activeModel,temperature:0,messages:[{role:'system',content:pSys},{role:'user',content:transcript}]})
+     });
+     const llmRaw=await llmRes.text();
+     if(!llmRes.ok)throw new Error('Parser ('+activeModel+'): '+llmRaw);
+     const rawReply=JSON.parse(llmRaw).choices[0].message.content||'{}';
+     const jsonMatch=rawReply.match(/\{[\s\S]*\}/);
+     const parsed=JSON.parse(jsonMatch?jsonMatch[0]:rawReply);
+     if(parsed.person)document.getElementById('purchPerson').value=parsed.person;
+     if(parsed.phone)document.getElementById('purchPhone').value=cleanPhone(parsed.phone);
+     if(parsed.items)document.getElementById('purchItems').value=parsed.items;
+     if(parsed.total>0)document.getElementById('purchTotal').value=parsed.total;
+     if(parsed.paid>0)document.getElementById('purchPaid').value=parsed.paid;
+     updatePurchasePreview();
+     setVoiceMessage(`Heard: "${transcript}" — Purchase filled!`);
+     return;
+    }
+
     const sys='Extract ONE photo-frame item from this Hindi/English shop order into strict JSON ONLY (no markdown): {"customerName":"","phone":"","paid":0,"pending":0,"notes":"","item":{"spec":"","width":0,"height":0,"qty":1,"rate":0}}. Rules: If ANY shape, moulding, style, or special material is mentioned (e.g. "circle", "square", "oval", "round", "gold patti", "silver patti", "box frame", "teak", "lamination", "mirror", "glass"), extract it into item.spec (Title Case); otherwise keep item.spec "". For single-dimension shapes like "circle 12 inch" or "gol 12", put 12 in width and 0 in height. If 3 numbers appear before "frame/pcs" (e.g. "12, 13, 16 frame" or "12 by 13, 16 frame"), first two are width and height (12 and 13) and third is qty (16). Convert Hindi/English number words to digits. "jama/advance/diya" = paid. "baki/pending/balance" = pending.';
     const llmRes=await fetch('https://api.groq.com/openai/v1/chat/completions',{
      method:'POST',
@@ -629,7 +894,7 @@ async function toggleVoice(mode='replace'){
   };
   mediaRecorder.start();
   setMicUI(true);
-  setVoiceMessage(voiceMode==='append'?'Listening for NEW item... Bolein aur Stop dabayein.':'Listening... Item bolein aur Stop dabayein.');
+  setVoiceMessage(voiceMode==='purchase'?'Listening for purchase... Bolein aur Stop dabayein.':(voiceMode==='append'?'Listening for NEW item... Bolein aur Stop dabayein.':'Listening... Item bolein aur Stop dabayein.'));
  }catch(err){setMicUI(false);setVoiceMessage('Mic Error: '+err.message);}
 }
 
@@ -675,16 +940,11 @@ function saveSettings(){
  applyShopBranding();
  hideSettings();
 }
-function exportBackup(){
- const a=document.createElement('a');
- a.href=URL.createObjectURL(new Blob([JSON.stringify(orders,null,2)],{type:'application/json'}));
- a.download='bolbill-backup.json';
- a.click();
-}
 
 read();
 applyShopBranding();
 document.getElementById('orderDate').value=today();
+document.getElementById('purchDate').value=today();
 addItem();
 renderAll();
 </script>
