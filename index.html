@@ -223,12 +223,14 @@ button:active{transform:scale(.96)}
  </div>
 </section>
 
-<!-- PURCHASES SECTION (RAW MATERIALS & GOODS + PERSON-WISE TOTALS + PURCHASE PHOTO VOUCHER) -->
+<!-- PURCHASES SECTION (MULTI-ROW RAW MATERIALS & GOODS + PERSON-WISE TOTALS + PURCHASE PHOTO VOUCHER) -->
 <section id="purchases" class="view">
  <div class="card">
   <div class="section-head">
    <h2>Add Raw Material / Goods Purchase</h2>
-   <button type="button" class="btn-primary" id="purchMicBtn" onclick="toggleVoice('purchase')">🎙 Speak Purchase</button>
+   <div class="actions">
+    <button type="button" class="btn-light" id="purchMicBtn" onclick="toggleVoice('purchase')">🎙 Re-speak Current</button>
+   </div>
   </div>
   <div id="purchVoiceBanner" class="transcript hidden" style="margin-bottom:12px"></div>
   <div class="two">
@@ -237,11 +239,27 @@ button:active{transform:scale(.96)}
   </div>
   <datalist id="supplierNames"></datalist>
   <div class="two">
-   <div class="field"><label>Materials / Goods Bought</label><input id="purchItems" placeholder="e.g. Gold patti 20 stick, Glass sheet"></div>
    <div class="field"><label>Purchase Date</label><input id="purchDate" type="date"></div>
+   <div class="field"><label>Notes (optional)</label><input id="purchNotes" placeholder="Optional notes"></div>
   </div>
-  <div class="three">
-   <div class="field"><label>Total Amount (₹)</label><input id="purchTotal" type="number" min="0" step="0.01" value="0" oninput="updatePurchasePreview()"></div>
+
+  <div class="section-head">
+   <h2>Purchase Items</h2>
+   <div class="actions">
+    <button type="button" class="btn-primary" id="purchAddVoiceBtn" onclick="toggleVoice('purchase_append')">🎙 + Speak New Item</button>
+    <button type="button" class="btn-light" onclick="addPurchaseItem()">+ Blank Row</button>
+   </div>
+  </div>
+
+  <div style="overflow-x:auto">
+   <table class="items">
+    <thead><tr><th>Material / Size / Spec</th><th>Qty</th><th>Rate ₹</th><th>Total</th><th></th></tr></thead>
+    <tbody id="purchItemRows"></tbody>
+   </table>
+  </div>
+
+  <div class="three" style="margin-top:12px">
+   <div class="field"><label>Total Amount (₹)</label><input id="purchTotal" type="number" min="0" step="0.01" value="0" readonly style="background:#f8fafc;font-weight:800"></div>
    <div class="field"><label>Amount Paid (₹)</label><input id="purchPaid" type="number" min="0" step="0.01" value="0" oninput="updatePurchasePreview()"></div>
    <div class="field"><label>Balance Due to Person (₹)</label><input id="purchDuePreview" type="text" value="₹0.00" readonly style="background:#f8fafc;font-weight:700;color:#b45309"></div>
   </div>
@@ -294,7 +312,7 @@ button:active{transform:scale(.96)}
 <script>
 const KEY='bolbill_orders_v1', PURCH_KEY='bolbill_purchases_v1', SETTINGS='bolbill_settings_v2';
 const DEFAULT_KEY='';
-let orders=[], purchases=[], rows=[], draft=null, activeInvoice=null, activePurchaseVoucher=null, mediaRecorder=null, audioChunks=[], listening=false, voiceMode='replace', cachedChatModel='', activeSupplierFilter='', activeCustomerFilter='';
+let orders=[], purchases=[], rows=[], purchRows=[], draft=null, activeInvoice=null, activePurchaseVoucher=null, mediaRecorder=null, audioChunks=[], listening=false, voiceMode='replace', cachedChatModel='', activeSupplierFilter='', activeCustomerFilter='';
 
 function money(n){return '₹'+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function today(){return new Date().toISOString().slice(0,10);}
@@ -548,9 +566,38 @@ function deleteOrder(id){
  }
 }
 
-/* PURCHASES & PERSON-WISE TOTALS + ON-THE-FLY PURCHASE VOUCHER PHOTO (NOT SAVED IN STORAGE) */
+/* PURCHASES & PERSON-WISE TOTALS + MULTI-ROW PURCHASE VOUCHER PHOTO (NOT SAVED IN STORAGE) */
+function addPurchaseItem(item){
+ const row=(item&&typeof item==='object'&&!item.target)?{desc:item.desc??'',qty:item.qty??1,rate:item.rate??''}:{desc:'',qty:1,rate:''};
+ purchRows.push(row);
+ renderPurchaseRows();
+}
+
+function renderPurchaseRows(){
+ const body=document.getElementById('purchItemRows');
+ if(!body)return;
+ body.innerHTML=purchRows.map((r,i)=>`<tr>
+  <td><input class="spec-input" style="min-width:170px" type="text" value="${safe(r.desc||'')}" oninput="changePurchaseItem(${i},'desc',this.value)" placeholder="e.g. 12 * 14 stick 18 mm"></td>
+  <td><input type="number" min="1" step="any" value="${safe(r.qty)}" oninput="changePurchaseItem(${i},'qty',this.value)"></td>
+  <td><input type="number" min="0" step="0.01" value="${safe(r.rate)}" oninput="changePurchaseItem(${i},'rate',this.value)" placeholder="₹"></td>
+  <td id="purchrowtotal${i}">${money((Number(r.qty)||0)*(Number(r.rate)||0))}</td>
+  <td><button type="button" class="remove" onclick="removePurchaseItem(${i})">×</button></td>
+ </tr>`).join('');
+ updatePurchasePreview();
+}
+
+function changePurchaseItem(i,k,v){purchRows[i][k]=v;updatePurchasePreview();}
+function removePurchaseItem(i){purchRows.splice(i,1);if(!purchRows.length)addPurchaseItem();else renderPurchaseRows();}
+
 function updatePurchasePreview(){
- const t=Number(document.getElementById('purchTotal').value)||0;
+ let t=0;
+ purchRows.forEach((r,i)=>{
+  const rowTot=(Number(r.qty)||0)*(Number(r.rate)||0);
+  t+=rowTot;
+  const el=document.getElementById('purchrowtotal'+i);
+  if(el)el.textContent=money(rowTot);
+ });
+ document.getElementById('purchTotal').value=t.toFixed(2);
  const p=Number(document.getElementById('purchPaid').value)||0;
  document.getElementById('purchDuePreview').value=money(Math.max(0,t-p));
 }
@@ -558,32 +605,43 @@ function updatePurchasePreview(){
 function resetPurchaseForm(){
  document.getElementById('purchPerson').value='';
  document.getElementById('purchPhone').value='';
- document.getElementById('purchItems').value='';
  document.getElementById('purchDate').value=today();
+ if(document.getElementById('purchNotes'))document.getElementById('purchNotes').value='';
  document.getElementById('purchTotal').value='0';
  document.getElementById('purchPaid').value='0';
  document.getElementById('purchVoiceBanner').classList.add('hidden');
- updatePurchasePreview();
+ purchRows=[];
+ addPurchaseItem();
 }
 
 function collectPurchaseForm(){
  const person=document.getElementById('purchPerson').value.trim();
  const phone=cleanPhone(document.getElementById('purchPhone').value);
- const items=document.getElementById('purchItems').value.trim()||'Raw Materials / Goods';
  const date=document.getElementById('purchDate').value||today();
- const total=Number(document.getElementById('purchTotal').value)||0;
- const paid=Number(document.getElementById('purchPaid').value)||0;
-
+ const notes=(document.getElementById('purchNotes')?.value||'').trim();
+ const nonEmpty=purchRows.filter(r=>String(r.desc||'').trim()!==''||String(r.rate).trim()!=='');
+ const source=nonEmpty.length?nonEmpty:purchRows;
+ const lineItems=source.map(r=>({
+  desc:String(r.desc||'').trim(),
+  qty:Number(r.qty)||0,
+  rate:Number(r.rate)||0,
+  total:(Number(r.qty)||0)*(Number(r.rate)||0)
+ }));
  if(!person)throw Error('Please enter the supplier / person name.');
- if(total<=0)throw Error('Please enter a valid Total Amount.');
+ if(!lineItems.length||lineItems.some(x=>!x.desc||x.qty<=0||x.rate<0))throw Error('Please enter Material/Size, Qty, and Rate for each row.');
+ const total=lineItems.reduce((s,x)=>s+x.total,0);
+ const paid=Number(document.getElementById('purchPaid').value)||0;
+ if(total<=0)throw Error('Total Amount must be greater than 0.');
  if(paid<0||paid>total)throw Error('Amount paid cannot exceed total amount.');
 
  return {
   voucher:'PUR-'+Date.now().toString().slice(-6),
   person,
   phone,
-  items,
+  lineItems,
+  items:lineItems.map(x=>`${x.desc} (${x.qty} × ₹${x.rate})`).join(', '),
   date,
+  notes,
   total,
   paid,
   due:total-paid
@@ -769,13 +827,14 @@ function invoiceCanvas(o){
  return c;
 }
 
-/* SHOP PURCHASE VOUCHER / RECEIPT PNG (GENERATED ON-THE-FLY, NOT SAVED IN APP) */
+/* SHOP PURCHASE VOUCHER / RECEIPT PNG (MULTI-ROW TABLE, GENERATED ON-THE-FLY, NOT SAVED IN APP) */
 function purchaseVoucherCanvas(p){
  const c=document.createElement('canvas'),ctx=c.getContext('2d');
- const W=800,pad=50;
- const lines=String(p.items||'Raw Materials').split(/,|\n/).map(s=>s.trim()).filter(Boolean);
- const rowsList=lines.length?lines:['Raw Materials / Goods'];
- const H=470+rowsList.length*44;
+ const W=800,pad=50,rowH=42;
+ const rowsList=(Array.isArray(p.lineItems)&&p.lineItems.length)
+  ?p.lineItems
+  :String(p.items||'Raw Materials').split(/,|\n/).map(s=>s.trim()).filter(Boolean).map((txt,idx)=>({desc:txt,qty:1,rate:idx===0?Number(p.total||0):0,total:idx===0?Number(p.total||0):0}));
+ const H=490+rowsList.length*rowH+(p.notes?34:0);
  c.width=W;c.height=H;
 
  ctx.fillStyle='#ffffff';ctx.fillRect(0,0,W,H);
@@ -796,21 +855,23 @@ function purchaseVoucherCanvas(p){
  let y=240;
  ctx.font='bold 15px Arial';ctx.fillStyle='#4b5563';
  ctx.fillText('#',pad,y);
- ctx.fillText('MATERIAL / GOODS DESCRIPTION',pad+45,y);
- ctx.fillText('AMOUNT',610,y);
+ ctx.fillText('MATERIAL / SIZE / SPEC',pad+40,y);
+ ctx.fillText('QTY',430,y);
+ ctx.fillText('RATE',510,y);
+ ctx.fillText('AMOUNT',620,y);
  y+=14;
  ctx.strokeStyle='#9ca3af';ctx.lineWidth=1.5;
  ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(W-pad,y);ctx.stroke();
 
- rowsList.forEach((itemText,idx)=>{
+ rowsList.forEach((it,idx)=>{
   y+=36;
   ctx.fillStyle='#111827';ctx.font='18px Arial';
   ctx.fillText(String(idx+1),pad,y);
-  ctx.fillText(itemText.slice(0,44),pad+45,y);
-  if(idx===0){
-   ctx.font='bold 18px Arial';
-   ctx.fillText('Rs.'+Number(p.total||0).toFixed(2),610,y);
-  }
+  ctx.fillText(String(it.desc||'').slice(0,28),pad+40,y);
+  ctx.fillText(String(it.qty||1),430,y);
+  ctx.fillText('Rs.'+Number(it.rate||0),510,y);
+  ctx.font='bold 18px Arial';
+  ctx.fillText('Rs.'+Number(it.total||0).toFixed(2),620,y);
   ctx.strokeStyle='#e5e7eb';ctx.lineWidth=1;
   ctx.beginPath();ctx.moveTo(pad,y+12);ctx.lineTo(W-pad,y+12);ctx.stroke();
  });
@@ -827,6 +888,7 @@ function purchaseVoucherCanvas(p){
  ctx.fillText('TOTAL PURCHASE: Rs. '+tot.toFixed(2),pad,y);
  y+=36;ctx.font='18px Arial';ctx.fillStyle='#374151';
  ctx.fillText('Amount Paid: Rs. '+paid.toFixed(2)+'   |   Balance Due: Rs. '+due.toFixed(2),pad,y);
+ if(p.notes){y+=34;ctx.fillText('Note: '+p.notes.slice(0,65),pad,y);}
 
  y+=46;ctx.font='15px Arial';ctx.fillStyle='#6b7280';
  ctx.fillText('Receiver Signature: ______________________',pad,y);
@@ -936,9 +998,12 @@ function setMicUI(active){
  const bMic=document.getElementById('billingMicBtn');
  const addMic=document.getElementById('voiceAddBtn');
  const pMic=document.getElementById('purchMicBtn');
+ const pAddMic=document.getElementById('purchAddVoiceBtn');
  if(active && voiceMode==='append'){
   addMic.textContent='🛑 Stop & Add';
   addMic.classList.add('btn-listening');
+ }else if(active && voiceMode==='purchase_append'){
+  if(pAddMic){pAddMic.textContent='🛑 Stop & Add';pAddMic.classList.add('btn-listening');}
  }else if(active && voiceMode==='purchase'){
   if(pMic){pMic.textContent='🛑 Stop & Fill';pMic.classList.add('btn-listening');}
  }else if(active){
@@ -949,7 +1014,8 @@ function setMicUI(active){
   bMic.classList.remove('btn-listening');
   addMic.textContent='🎙 + Speak New Item';
   addMic.classList.remove('btn-listening');
-  if(pMic){pMic.textContent='🎙 Speak Purchase';pMic.classList.remove('btn-listening');}
+  if(pMic){pMic.textContent='🎙 Re-speak Current';pMic.classList.remove('btn-listening');}
+  if(pAddMic){pAddMic.textContent='🎙 + Speak New Item';pAddMic.classList.remove('btn-listening');}
  }
 }
 
@@ -990,8 +1056,8 @@ async function toggleVoice(mode='replace'){
     const fd=new FormData();
     fd.append('file',blob,'order.webm');
     fd.append('model','whisper-large-v3');
-    fd.append('prompt',voiceMode==='purchase'
-     ?'Photo frame shop raw material purchase in Hindi and English: supplier name, patti, glass, MDF board, glue, total amount, paid amount.'
+    fd.append('prompt',(voiceMode==='purchase'||voiceMode==='purchase_append')
+     ?'Photo frame shop raw material purchase in Hindi and English: supplier name, 12 by 14 stick 18 mm, patti, glass, MDF board, glue, quantity, rate, paid amount.'
      :'Photo frame shop order in Hindi and English: shapes like circle, square, oval, round, special patti like gold patti, silver patti, box frame, teak, lamination, mirror, glass, width by height, quantity, rate in rupees, jama, pending balance, customer name.');
     const sttRes=await fetch('https://api.groq.com/openai/v1/audio/transcriptions',{method:'POST',headers:{'Authorization':'Bearer '+apiKey},body:fd});
     const sttRaw=await sttRes.text();
@@ -1001,8 +1067,8 @@ async function toggleVoice(mode='replace'){
     setVoiceMessage('Heard: "'+transcript+'" — Filling...');
 
     const activeModel=await getActiveGroqModel(apiKey);
-    if(voiceMode==='purchase'){
-     const pSys='Extract a raw-material/goods purchase entry from this Hindi/English shop note into strict JSON ONLY (no markdown): {"person":"","phone":"","items":"","total":0,"paid":0}. Convert Hindi/English number words to digits. "diya/paid/jama" = paid.';
+    if(voiceMode==='purchase'||voiceMode==='purchase_append'){
+     const pSys='Extract ONE raw-material/goods purchase item from this Hindi/English shop note into strict JSON ONLY (no markdown): {"person":"","phone":"","paid":0,"item":{"desc":"","qty":1,"rate":0}}. Keep dimensions and thickness together in item.desc (e.g. "12 * 14 stick 18 mm", "Gold patti", "Glass sheet"). Convert Hindi/English number words to digits. "diya/paid/jama" = paid.';
      const llmRes=await fetch('https://api.groq.com/openai/v1/chat/completions',{
       method:'POST',
       headers:{'Authorization':'Bearer '+apiKey,'Content-Type':'application/json'},
@@ -1015,11 +1081,22 @@ async function toggleVoice(mode='replace'){
      const parsed=JSON.parse(jsonMatch?jsonMatch[0]:rawReply);
      if(parsed.person)document.getElementById('purchPerson').value=parsed.person;
      if(parsed.phone)document.getElementById('purchPhone').value=cleanPhone(parsed.phone);
-     if(parsed.items)document.getElementById('purchItems').value=parsed.items;
-     if(parsed.total>0)document.getElementById('purchTotal').value=parsed.total;
      if(parsed.paid>0)document.getElementById('purchPaid').value=parsed.paid;
-     updatePurchasePreview();
-     setVoiceMessage(`Heard: "${transcript}" — Purchase filled!`);
+     const it=parsed.item||{};
+     if(it.desc||it.rate>0){
+      const newRow={desc:it.desc||'',qty:it.qty||1,rate:it.rate||''};
+      if(voiceMode==='purchase_append'){
+       const existing=purchRows.filter(r=>String(r.desc||'').trim()!==''||String(r.rate).trim()!=='');
+       purchRows=[...existing,newRow];
+      }else{
+       purchRows=[newRow];
+      }
+      renderPurchaseRows();
+      setVoiceMessage(`Heard: "${transcript}" — Purchase item #${purchRows.length} filled!`);
+     }else{
+      updatePurchasePreview();
+      setVoiceMessage(`Heard: "${transcript}" — Could not detect item/rate.`);
+     }
      return;
     }
 
@@ -1040,7 +1117,7 @@ async function toggleVoice(mode='replace'){
   };
   mediaRecorder.start();
   setMicUI(true);
-  setVoiceMessage(voiceMode==='purchase'?'Listening for purchase... Bolein aur Stop dabayein.':(voiceMode==='append'?'Listening for NEW item... Bolein aur Stop dabayein.':'Listening... Item bolein aur Stop dabayein.'));
+  setVoiceMessage((voiceMode==='purchase'||voiceMode==='purchase_append')?'Listening for purchase item... Bolein aur Stop dabayein.':(voiceMode==='append'?'Listening for NEW item... Bolein aur Stop dabayein.':'Listening... Item bolein aur Stop dabayein.'));
  }catch(err){setMicUI(false);setVoiceMessage('Mic Error: '+err.message);}
 }
 
@@ -1092,6 +1169,7 @@ applyShopBranding();
 document.getElementById('orderDate').value=today();
 document.getElementById('purchDate').value=today();
 addItem();
+addPurchaseItem();
 renderAll();
 </script>
 </body>
