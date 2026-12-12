@@ -189,17 +189,18 @@ button:active{transform:scale(.96)}
    </table>
   </div>
 
-  <!-- 3 Separate Balance Fields: Total Amount + Advance Paid + Manual Pending Balance -->
+  <!-- 4 Explicit Bill Figures: Total Amount, Advance Paid, Manual Pending Balance, Grand Total (Total - Advance Paid) -->
   <div style="margin-top:14px">
    <div class="two">
     <div class="field"><label>Advance paid (₹)</label><input id="amountPaid" type="number" min="0" step="0.01" value="0" oninput="updateTotals()"></div>
-    <div class="field"><label>Pending balance (₹) — previous/rest</label><input id="pendingBalanceInput" type="number" min="0" step="0.01" value="0" oninput="updateTotals()" placeholder="0"></div>
+    <div class="field"><label>Pending balance (₹) — previous/uncleared</label><input id="pendingBalanceInput" type="number" min="0" step="0.01" value="0" oninput="updateTotals()" placeholder="0"></div>
    </div>
    <div class="field"><label>Notes (optional)</label><input id="notes" placeholder="Optional notes"></div>
-   <div style="max-width:340px;margin:8px 0 0 auto">
-    <div class="total-line grand"><span>Total amount</span><strong id="subtotal">₹0.00</strong></div>
-    <div class="total-line"><span>Advance paid</span><strong id="paidLabel">₹0.00</strong></div>
-    <div class="total-line" style="color:#b45309;font-weight:700"><span>Pending balance</span><strong id="balance">₹0.00</strong></div>
+   <div style="max-width:360px;margin:8px 0 0 auto">
+    <div class="total-line"><span>1. Total amount</span><strong id="subtotal">₹0.00</strong></div>
+    <div class="total-line"><span>2. Advance paid</span><strong id="paidLabel">₹0.00</strong></div>
+    <div class="total-line" style="color:#b45309;font-weight:700"><span>3. Pending balance</span><strong id="pendingLabel">₹0.00</strong></div>
+    <div class="total-line grand"><span>4. Grand total (Total − Adv.)</span><strong id="grandTotal">₹0.00</strong></div>
    </div>
   </div>
 
@@ -222,7 +223,7 @@ button:active{transform:scale(.96)}
  </div>
 </section>
 
-<!-- PURCHASES SECTION (RAW MATERIALS & GOODS + PERSON-WISE TOTALS) -->
+<!-- PURCHASES SECTION (RAW MATERIALS & GOODS + PERSON-WISE TOTALS + PURCHASE PHOTO VOUCHER) -->
 <section id="purchases" class="view">
  <div class="card">
   <div class="section-head">
@@ -246,6 +247,7 @@ button:active{transform:scale(.96)}
   </div>
   <div class="actions">
    <button type="button" class="btn-primary" onclick="addPurchase()">Save Purchase</button>
+   <button type="button" class="btn-green" onclick="previewPurchaseVoucherFromForm()">📷 Generate Bill Photo</button>
    <button type="button" class="btn-light" onclick="resetPurchaseForm()">Clear</button>
   </div>
  </div>
@@ -275,24 +277,24 @@ button:active{transform:scale(.96)}
 <div class="modal" id="settingsModal"><div class="modal-box">
  <div class="section-head"><h2>Settings</h2><button type="button" class="btn-light" onclick="hideSettings()">✕</button></div>
  <div class="field"><label>Shop Name (Printed on Bill)</label><input id="shopName" placeholder="e.g. Kankani Photo Frames"></div>
- <div class="field"><label>Groq API Key (Pre-configured)</label><input id="groqKey" type="password" placeholder="gsk_..."></div>
+ <div class="field"><label>Groq API Key</label><input id="groqKey" type="password" placeholder="gsk_..."></div>
  <div class="actions"><button type="button" class="btn-primary" onclick="saveSettings()">Save</button></div>
 </div></div>
 
 <div class="modal" id="invoiceModal"><div class="modal-box">
- <div class="section-head"><h2>Bill Ready</h2><button type="button" class="btn-light" onclick="closeInvoice()">✕</button></div>
+ <div class="section-head"><h2 id="invoiceModalTitle">Bill Ready</h2><button type="button" class="btn-light" onclick="closeInvoice()">✕</button></div>
  <div id="invoicePhoneHelper" style="margin-bottom:10px"></div>
  <img id="invoicePreview" style="width:100%;border:1px solid #cbd5e1;border-radius:12px">
  <div class="actions" style="margin-top:12px">
-  <button type="button" class="btn-green" onclick="shareBillPhoto(activeInvoice)">📤 Share Bill Photo</button>
-  <button type="button" class="btn-primary" onclick="downloadInvoice()">Download PNG</button>
+  <button type="button" class="btn-green" onclick="shareActivePhoto()">📤 Share Bill Photo</button>
+  <button type="button" class="btn-primary" onclick="downloadActivePhoto()">Download PNG</button>
  </div>
 </div></div>
 
 <script>
 const KEY='bolbill_orders_v1', PURCH_KEY='bolbill_purchases_v1', SETTINGS='bolbill_settings_v2';
-const DEFAULT_KEY='gsk_'+'zwOo6juYlTbL12UpwZS6WGdyb3FYwD3NkzpyGpgWEPS8LLi83lUQ';
-let orders=[], purchases=[], rows=[], draft=null, activeInvoice=null, mediaRecorder=null, audioChunks=[], listening=false, voiceMode='replace', cachedChatModel='', activeSupplierFilter='', activeCustomerFilter='';
+const DEFAULT_KEY='';
+let orders=[], purchases=[], rows=[], draft=null, activeInvoice=null, activePurchaseVoucher=null, mediaRecorder=null, audioChunks=[], listening=false, voiceMode='replace', cachedChatModel='', activeSupplierFilter='', activeCustomerFilter='';
 
 function money(n){return '₹'+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function today(){return new Date().toISOString().slice(0,10);}
@@ -366,9 +368,11 @@ function updateTotals(){
  const total=sum();
  const paid=Number(document.getElementById('amountPaid').value)||0;
  const pending=Number(document.getElementById('pendingBalanceInput').value)||0;
+ const grand=total-paid;
  document.getElementById('subtotal').textContent=money(total);
  document.getElementById('paidLabel').textContent=money(paid);
- document.getElementById('balance').textContent=money(pending);
+ document.getElementById('pendingLabel').textContent=money(pending);
+ document.getElementById('grandTotal').textContent=money(grand);
 }
 
 function resetBill(){if(confirm('Clear current form?'))resetFormAfterSave();}
@@ -409,7 +413,8 @@ function collectDraft(){
  const pending=Number(document.getElementById('pendingBalanceInput').value)||0;
  if(!Number.isFinite(paid)||paid<0)throw Error('Invalid advance paid.');
  if(!Number.isFinite(pending)||pending<0)throw Error('Invalid pending balance.');
- return {customerName:name,phone,items,total,paid,balance:pending,orderDate:document.getElementById('orderDate').value||today(),deliveryDate:document.getElementById('deliveryDate').value,notes:document.getElementById('notes').value.trim()};
+ const grandTotal=total-paid;
+ return {customerName:name,phone,items,total,paid,balance:pending,grandTotal,orderDate:document.getElementById('orderDate').value||today(),deliveryDate:document.getElementById('deliveryDate').value,notes:document.getElementById('notes').value.trim()};
 }
 
 function formatDim(x){
@@ -428,7 +433,7 @@ function formatItemLabel(x){
 function saveBill(){
  try{
   draft=collectDraft();
-  document.getElementById('reviewContent').innerHTML=`<p><b>${safe(draft.customerName)}</b>${draft.phone?' · +91 '+safe(draft.phone):''}</p><table class="items"><tr><th>Item / Size</th><th>Qty</th><th>Rate</th><th>Total</th></tr>${draft.items.map(x=>`<tr><td>${safe(formatItemLabel(x))}</td><td>${x.qty}</td><td>${money(x.rate)}</td><td>${money(x.total)}</td></tr>`).join('')}</table><p class="total-line grand"><span>Total Amount</span><b>${money(draft.total)}</b></p><div class="total-line"><span>Advance Paid</span><b>${money(draft.paid)}</b></div><div class="total-line" style="color:#b45309;font-weight:700"><span>Pending Balance</span><b>${money(draft.balance)}</b></div>`;
+  document.getElementById('reviewContent').innerHTML=`<p><b>${safe(draft.customerName)}</b>${draft.phone?' · +91 '+safe(draft.phone):''}</p><table class="items"><tr><th>Item / Size</th><th>Qty</th><th>Rate</th><th>Total</th></tr>${draft.items.map(x=>`<tr><td>${safe(formatItemLabel(x))}</td><td>${x.qty}</td><td>${money(x.rate)}</td><td>${money(x.total)}</td></tr>`).join('')}</table><div class="total-line"><span>Total Amount</span><b>${money(draft.total)}</b></div><div class="total-line"><span>Advance Paid</span><b>${money(draft.paid)}</b></div><div class="total-line" style="color:#b45309;font-weight:700"><span>Pending Balance</span><b>${money(draft.balance)}</b></div><p class="total-line grand"><span>Grand Total (Total − Adv.)</span><b>${money(draft.grandTotal)}</b></p>`;
   document.getElementById('reviewModal').classList.add('open');
  }catch(e){alert(e.message);}
 }
@@ -473,6 +478,7 @@ function clearCustomerFilter(){
 
 function orderHTML(o){
  const due=Math.max(0,Number(o.balance||0));
+ const grand=Number(o.grandTotal ?? (Number(o.total||0)-Number(o.paid||0)));
  const tags=o.items.map(x=>x.spec).filter(Boolean);
  return `<div class="order" onclick="inspectCustomerFromBill('${o.id}')" title="Tap to view till-date sales for ${safe(o.customerName)}">
   <div class="order-top">
@@ -480,7 +486,7 @@ function orderHTML(o){
    <span class="badge ${o.status}">${o.status}</span>
   </div>
   <div class="order-meta">${safe(o.orderDate)} · ${o.items.length} item(s)${tags.length?' · '+safe(tags.join(', ')):''}${o.phone?' · +91 '+safe(o.phone):''}</div>
-  <div style="margin:8px 0;font-size:15px"><b>Total: ${money(o.total)}</b> <span style="color:#64748b;font-size:13px">· Paid: ${money(o.paid||0)}</span>${due>0?`<span class="due-pill">Pending: ${money(due)}</span>`:''}</div>
+  <div style="margin:8px 0;font-size:14.5px"><b>Total: ${money(o.total)}</b> <span style="color:#64748b;font-size:13px">· Adv: ${money(o.paid||0)} · Grand: ${money(grand)}</span>${due>0?`<span class="due-pill">Pending: ${money(due)}</span>`:''}</div>
   <div class="actions" onclick="event.stopPropagation()">
    <button type="button" class="btn-green" onclick="shareOrderPhotoById('${o.id}')">📤 Share Photo</button>
    <button type="button" class="btn-light" onclick="showInvoiceById('${o.id}')">View Bill</button>
@@ -542,7 +548,7 @@ function deleteOrder(id){
  }
 }
 
-/* PURCHASES & PERSON-WISE TOTALS */
+/* PURCHASES & PERSON-WISE TOTALS + ON-THE-FLY PURCHASE VOUCHER PHOTO (NOT SAVED IN STORAGE) */
 function updatePurchasePreview(){
  const t=Number(document.getElementById('purchTotal').value)||0;
  const p=Number(document.getElementById('purchPaid').value)||0;
@@ -560,20 +566,20 @@ function resetPurchaseForm(){
  updatePurchasePreview();
 }
 
-function addPurchase(){
+function collectPurchaseForm(){
  const person=document.getElementById('purchPerson').value.trim();
  const phone=cleanPhone(document.getElementById('purchPhone').value);
- const items=document.getElementById('purchItems').value.trim()||'Raw Materials';
+ const items=document.getElementById('purchItems').value.trim()||'Raw Materials / Goods';
  const date=document.getElementById('purchDate').value||today();
  const total=Number(document.getElementById('purchTotal').value)||0;
  const paid=Number(document.getElementById('purchPaid').value)||0;
 
- if(!person){alert('Please enter the supplier / person name.');return;}
- if(total<=0){alert('Please enter a valid Total Amount.');return;}
- if(paid<0||paid>total){alert('Amount paid cannot exceed total amount.');return;}
+ if(!person)throw Error('Please enter the supplier / person name.');
+ if(total<=0)throw Error('Please enter a valid Total Amount.');
+ if(paid<0||paid>total)throw Error('Amount paid cannot exceed total amount.');
 
- purchases.unshift({
-  id:'pur-'+Date.now(),
+ return {
+  voucher:'PUR-'+Date.now().toString().slice(-6),
   person,
   phone,
   items,
@@ -581,10 +587,29 @@ function addPurchase(){
   total,
   paid,
   due:total-paid
- });
- persistPurchases();
- resetPurchaseForm();
- renderAll();
+ };
+}
+
+function addPurchase(){
+ try{
+  const p=collectPurchaseForm();
+  purchases.unshift({id:'pur-'+Date.now(),...p});
+  persistPurchases();
+  resetPurchaseForm();
+  renderAll();
+ }catch(e){alert(e.message);}
+}
+
+function previewPurchaseVoucherFromForm(){
+ try{
+  const p=collectPurchaseForm();
+  showPurchaseVoucher(p);
+ }catch(e){alert(e.message);}
+}
+
+function showPurchaseVoucherById(id){
+ const p=purchases.find(x=>x.id===id);
+ if(p)showPurchaseVoucher({...p,voucher:p.voucher||('PUR-'+String(p.id||'').slice(-6))});
 }
 
 function settlePurchase(id){
@@ -661,6 +686,7 @@ function renderPurchases(){
    <div class="order-meta">${safe(p.items)}${p.phone?' · +91 '+safe(p.phone):''}</div>
    <div style="margin:8px 0;font-size:15px"><b>Total: ${money(p.total)}</b> <span style="color:#64748b;font-size:13px">· Paid: ${money(p.paid)}</span></div>
    <div class="actions" onclick="event.stopPropagation()">
+    <button type="button" class="btn-light" onclick="showPurchaseVoucherById('${p.id}')">📷 Bill Photo</button>
     ${due>0?`<button type="button" class="btn-green" onclick="settlePurchase('${p.id}')">✓ Mark Paid</button>`:''}
     <button type="button" class="btn-danger" onclick="deletePurchase('${p.id}')">Delete</button>
    </div>
@@ -671,12 +697,12 @@ function renderPurchases(){
 function showInvoiceById(id){const o=orders.find(x=>x.id===id);if(o)showInvoice(o);}
 function shareOrderPhotoById(id){const o=orders.find(x=>x.id===id);if(o)shareBillPhoto(o);}
 
-/* CLEAN MONOCHROME INVOICE PNG */
+/* CLEAN MONOCHROME CUSTOMER INVOICE PNG (4 EXPLICIT FIGURES) */
 function invoiceCanvas(o){
  const c=document.createElement('canvas'),ctx=c.getContext('2d');
  const W=800,pad=50,rowH=50;
  const extraLines=(o.deliveryDate?1:0)+(o.notes?1:0);
- const H=470+o.items.length*rowH+extraLines*34;
+ const H=520+o.items.length*rowH+extraLines*34;
  c.width=W;c.height=H;
 
  ctx.fillStyle='#ffffff';ctx.fillRect(0,0,W,H);
@@ -719,28 +745,115 @@ function invoiceCanvas(o){
   ctx.beginPath();ctx.moveTo(pad,y+14);ctx.lineTo(W-pad,y+14);ctx.stroke();
  });
 
- y+=56;
+ y+=48;
  ctx.strokeStyle='#111827';ctx.lineWidth=2;
- ctx.beginPath();ctx.moveTo(pad,y-26);ctx.lineTo(W-pad,y-26);ctx.stroke();
+ ctx.beginPath();ctx.moveTo(pad,y-22);ctx.lineTo(W-pad,y-22);ctx.stroke();
 
- ctx.fillStyle='#111827';ctx.font='bold 26px Arial';
- ctx.fillText('TOTAL AMOUNT: Rs. '+Number(o.total||0).toFixed(2),pad,y);
+ const totalAmt=Number(o.total||0);
+ const advPaid=Number(o.paid||0);
+ const pendBal=Number(o.balance||0);
+ const grandTot=Number(o.grandTotal ?? (totalAmt-advPaid));
 
- y+=38;ctx.font='18px Arial';ctx.fillStyle='#374151';
- ctx.fillText('Advance Paid: Rs. '+Number(o.paid||0).toFixed(2)+'   |   Pending Balance: Rs. '+Number(o.balance||0).toFixed(2),pad,y);
+ ctx.fillStyle='#111827';ctx.font='bold 20px Arial';
+ ctx.fillText('Total Amount: Rs. '+totalAmt.toFixed(2),pad,y);
+ y+=32;ctx.font='18px Arial';ctx.fillStyle='#374151';
+ ctx.fillText('Advance Paid: Rs. '+advPaid.toFixed(2),pad,y);
+ y+=32;
+ ctx.fillText('Pending Balance: Rs. '+pendBal.toFixed(2),pad,y);
+ y+=40;ctx.fillStyle='#111827';ctx.font='bold 26px Arial';
+ ctx.fillText('GRAND TOTAL: Rs. '+grandTot.toFixed(2),pad,y);
 
- if(o.deliveryDate){y+=34;ctx.fillText('Delivery Date: '+o.deliveryDate,pad,y);}
- if(o.notes){y+=34;ctx.fillText('Note: '+o.notes.slice(0,65),pad,y);}
+ if(o.deliveryDate){y+=36;ctx.font='18px Arial';ctx.fillStyle='#374151';ctx.fillText('Delivery Date: '+o.deliveryDate,pad,y);}
+ if(o.notes){y+=34;ctx.font='18px Arial';ctx.fillStyle='#374151';ctx.fillText('Note: '+o.notes.slice(0,65),pad,y);}
+
+ return c;
+}
+
+/* SHOP PURCHASE VOUCHER / RECEIPT PNG (GENERATED ON-THE-FLY, NOT SAVED IN APP) */
+function purchaseVoucherCanvas(p){
+ const c=document.createElement('canvas'),ctx=c.getContext('2d');
+ const W=800,pad=50;
+ const lines=String(p.items||'Raw Materials').split(/,|\n/).map(s=>s.trim()).filter(Boolean);
+ const rowsList=lines.length?lines:['Raw Materials / Goods'];
+ const H=470+rowsList.length*44;
+ c.width=W;c.height=H;
+
+ ctx.fillStyle='#ffffff';ctx.fillRect(0,0,W,H);
+ ctx.strokeStyle='#111827';ctx.lineWidth=3;ctx.strokeRect(20,20,W-40,H-40);
+
+ const shop=(getSettings().shopName||'BOLBILL SHOP').toUpperCase();
+ ctx.fillStyle='#111827';ctx.font='bold 28px Arial';ctx.fillText('PURCHASE VOUCHER / RECEIPT',pad,74);
+ ctx.font='17px Arial';ctx.fillStyle='#4b5563';ctx.fillText('Buyer: '+shop,pad,104);
+
+ ctx.strokeStyle='#111827';ctx.lineWidth=2;
+ ctx.beginPath();ctx.moveTo(pad,124);ctx.lineTo(W-pad,124);ctx.stroke();
+
+ ctx.fillStyle='#111827';ctx.font='bold 19px Arial';
+ ctx.fillText((p.voucher||'PUR-RECEIPT')+'   |   Date: '+p.date,pad,160);
+ ctx.font='18px Arial';ctx.fillStyle='#374151';
+ ctx.fillText('Purchased From: '+p.person+(p.phone?' (+91 '+p.phone+')':''),pad,192);
+
+ let y=240;
+ ctx.font='bold 15px Arial';ctx.fillStyle='#4b5563';
+ ctx.fillText('#',pad,y);
+ ctx.fillText('MATERIAL / GOODS DESCRIPTION',pad+45,y);
+ ctx.fillText('AMOUNT',610,y);
+ y+=14;
+ ctx.strokeStyle='#9ca3af';ctx.lineWidth=1.5;
+ ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(W-pad,y);ctx.stroke();
+
+ rowsList.forEach((itemText,idx)=>{
+  y+=36;
+  ctx.fillStyle='#111827';ctx.font='18px Arial';
+  ctx.fillText(String(idx+1),pad,y);
+  ctx.fillText(itemText.slice(0,44),pad+45,y);
+  if(idx===0){
+   ctx.font='bold 18px Arial';
+   ctx.fillText('Rs.'+Number(p.total||0).toFixed(2),610,y);
+  }
+  ctx.strokeStyle='#e5e7eb';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(pad,y+12);ctx.lineTo(W-pad,y+12);ctx.stroke();
+ });
+
+ y+=52;
+ ctx.strokeStyle='#111827';ctx.lineWidth=2;
+ ctx.beginPath();ctx.moveTo(pad,y-24);ctx.lineTo(W-pad,y-24);ctx.stroke();
+
+ const tot=Number(p.total||0);
+ const paid=Number(p.paid||0);
+ const due=Math.max(0,Number(p.due ?? (tot-paid)));
+
+ ctx.fillStyle='#111827';ctx.font='bold 24px Arial';
+ ctx.fillText('TOTAL PURCHASE: Rs. '+tot.toFixed(2),pad,y);
+ y+=36;ctx.font='18px Arial';ctx.fillStyle='#374151';
+ ctx.fillText('Amount Paid: Rs. '+paid.toFixed(2)+'   |   Balance Due: Rs. '+due.toFixed(2),pad,y);
+
+ y+=46;ctx.font='15px Arial';ctx.fillStyle='#6b7280';
+ ctx.fillText('Receiver Signature: ______________________',pad,y);
 
  return c;
 }
 
 function showInvoice(o){
  activeInvoice=o;
+ activePurchaseVoucher=null;
+ document.getElementById('invoiceModalTitle').textContent='Bill Ready';
  document.getElementById('invoicePreview').src=invoiceCanvas(o).toDataURL('image/png');
  const num=cleanPhone(o.phone);
  document.getElementById('invoicePhoneHelper').innerHTML=num
   ?`<span class="phone-chip" onclick="copyPhone('${num}')">📋 Copy Customer No: ${num} (Tap to copy for WhatsApp)</span>`
+  :'';
+ document.getElementById('invoiceModal').classList.add('open');
+}
+
+function showPurchaseVoucher(p){
+ activePurchaseVoucher=p;
+ activeInvoice=null;
+ document.getElementById('invoiceModalTitle').textContent='Purchase Bill Photo (Not Saved in App)';
+ document.getElementById('invoicePreview').src=purchaseVoucherCanvas(p).toDataURL('image/png');
+ const num=cleanPhone(p.phone);
+ document.getElementById('invoicePhoneHelper').innerHTML=num
+  ?`<span class="phone-chip" onclick="copyPhone('${num}')">📋 Copy Supplier No: ${num}</span>`
   :'';
  document.getElementById('invoiceModal').classList.add('open');
 }
@@ -753,6 +866,17 @@ function downloadInvoice(o=activeInvoice){
  a.href=invoiceCanvas(o).toDataURL('image/png');
  a.download=o.invoice+'.png';
  a.click();
+}
+
+function downloadActivePhoto(){
+ if(activePurchaseVoucher){
+  const a=document.createElement('a');
+  a.href=purchaseVoucherCanvas(activePurchaseVoucher).toDataURL('image/png');
+  a.download=(activePurchaseVoucher.voucher||'purchase-bill')+'.png';
+  a.click();
+  return;
+ }
+ downloadInvoice(activeInvoice);
 }
 
 /* IMAGE-ONLY SHARE (NO TEXT MESSAGE PAYLOAD) */
@@ -773,6 +897,27 @@ async function shareBillPhoto(o){
    alert('Bill photo downloaded! Attach the image directly in WhatsApp.');
   }
  },'image/png');
+}
+
+async function shareActivePhoto(){
+ if(activePurchaseVoucher){
+  const p=activePurchaseVoucher;
+  const num=cleanPhone(p.phone);
+  if(num && navigator.clipboard){
+   try{await navigator.clipboard.writeText(num);}catch(e){}
+  }
+  purchaseVoucherCanvas(p).toBlob(async blob=>{
+   const file=new File([blob],(p.voucher||'purchase-bill')+'.png',{type:'image/png'});
+   if(navigator.canShare && navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file]});}catch(e){}
+   }else{
+    downloadActivePhoto();
+    alert('Purchase bill photo downloaded!');
+   }
+  },'image/png');
+  return;
+ }
+ shareBillPhoto(activeInvoice);
 }
 
 function setVoiceMessage(msg){
@@ -827,6 +972,7 @@ async function getActiveGroqModel(apiKey){
 
 async function toggleVoice(mode='replace'){
  const apiKey=getApiKey();
+ if(!apiKey){alert('Please enter your Groq API Key in Settings first.');showSettings();return;}
  if(listening&&mediaRecorder){mediaRecorder.stop();return;}
  voiceMode=mode;
  try{
@@ -927,7 +1073,7 @@ function applySingleItemOrder(data){
 function showSettings(){
  const s=getSettings();
  document.getElementById('shopName').value=s.shopName||'';
- document.getElementById('groqKey').value=s.groqKey||DEFAULT_KEY;
+ document.getElementById('groqKey').value=s.groqKey||'';
  document.getElementById('settingsModal').classList.add('open');
 }
 function hideSettings(){document.getElementById('settingsModal').classList.remove('open');}
