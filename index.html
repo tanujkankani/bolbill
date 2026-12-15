@@ -149,8 +149,12 @@ button:active{transform:scale(.96)}
  <div class="card">
   <div class="section-head">
    <h2>Create a bill</h2>
-   <button type="button" class="btn-light" id="billingMicBtn" onclick="toggleVoice('replace')">🎙 Re-speak Current</button>
+   <div class="actions">
+    <button type="button" class="btn-green" id="billScanBtn" onclick="triggerPhotoScan('billing')">📷 Scan Slip Photo</button>
+    <button type="button" class="btn-light" id="billingMicBtn" onclick="toggleVoice('replace')">🎙 Re-speak Current</button>
+   </div>
   </div>
+  <input type="file" id="billPhotoInput" accept="image/*" class="hidden" onchange="handlePhotoUpload(event,'billing')">
   <div id="billingVoiceBanner" class="transcript hidden" style="margin-bottom:12px"></div>
   <div class="two">
    <div class="field"><label>Customer name</label><input id="customerName" list="customerNames" placeholder="Customer name"></div>
@@ -193,13 +197,13 @@ button:active{transform:scale(.96)}
   <div style="margin-top:14px">
    <div class="two">
     <div class="field"><label>Advance paid (₹)</label><input id="amountPaid" type="number" min="0" step="0.01" value="0" oninput="updateTotals()"></div>
-    <div class="field"><label>Pending balance (₹) — previous/uncleared</label><input id="pendingBalanceInput" type="number" min="0" step="0.01" value="0" oninput="updateTotals()" placeholder="0"></div>
+    <div class="field"><label>Pending balance (₹) — manual entry</label><input id="pendingBalanceInput" type="number" min="0" step="0.01" value="0" oninput="updateTotals()" placeholder="0"></div>
    </div>
    <div class="field"><label>Notes (optional)</label><input id="notes" placeholder="Optional notes"></div>
    <div style="max-width:360px;margin:8px 0 0 auto">
     <div class="total-line"><span>1. Total amount</span><strong id="subtotal">₹0.00</strong></div>
     <div class="total-line"><span>2. Advance paid</span><strong id="paidLabel">₹0.00</strong></div>
-    <div class="total-line" style="color:#b45309;font-weight:700"><span>3. Pending balance</span><strong id="pendingLabel">₹0.00</strong></div>
+    <div class="total-line"><span>3. Pending balance</span><strong id="pendingLabel">₹0.00</strong></div>
     <div class="total-line grand"><span>4. Grand total (Total − Adv.)</span><strong id="grandTotal">₹0.00</strong></div>
    </div>
   </div>
@@ -229,9 +233,11 @@ button:active{transform:scale(.96)}
   <div class="section-head">
    <h2>Add Raw Material / Goods Purchase</h2>
    <div class="actions">
+    <button type="button" class="btn-green" id="purchScanBtn" onclick="triggerPhotoScan('purchase')">📷 Scan Bill Photo</button>
     <button type="button" class="btn-light" id="purchMicBtn" onclick="toggleVoice('purchase')">🎙 Re-speak Current</button>
    </div>
   </div>
+  <input type="file" id="purchPhotoInput" accept="image/*" class="hidden" onchange="handlePhotoUpload(event,'purchase')">
   <div id="purchVoiceBanner" class="transcript hidden" style="margin-bottom:12px"></div>
   <div class="two">
    <div class="field"><label>Supplier / Person Name</label><input id="purchPerson" list="supplierNames" placeholder="e.g. Sharma Moulding / Raju"></div>
@@ -261,7 +267,7 @@ button:active{transform:scale(.96)}
   <div class="three" style="margin-top:12px">
    <div class="field"><label>Total Amount (₹)</label><input id="purchTotal" type="number" min="0" step="0.01" value="0" readonly style="background:#f8fafc;font-weight:800"></div>
    <div class="field"><label>Amount Paid (₹)</label><input id="purchPaid" type="number" min="0" step="0.01" value="0" oninput="updatePurchasePreview()"></div>
-   <div class="field"><label>Balance Due to Person (₹)</label><input id="purchDuePreview" type="text" value="₹0.00" readonly style="background:#f8fafc;font-weight:700;color:#b45309"></div>
+   <div class="field"><label>Pending / Balance Due (₹) — manual</label><input id="purchDueManual" type="number" min="0" step="0.01" value="0" placeholder="0"></div>
   </div>
   <div class="actions">
    <button type="button" class="btn-primary" onclick="addPurchase()">Save Purchase</button>
@@ -312,7 +318,7 @@ button:active{transform:scale(.96)}
 <script>
 const KEY='bolbill_orders_v1', PURCH_KEY='bolbill_purchases_v1', SETTINGS='bolbill_settings_v2';
 const DEFAULT_KEY='';
-let orders=[], purchases=[], rows=[], purchRows=[], draft=null, activeInvoice=null, activePurchaseVoucher=null, mediaRecorder=null, audioChunks=[], listening=false, voiceMode='replace', cachedChatModel='', activeSupplierFilter='', activeCustomerFilter='';
+let orders=[], purchases=[], rows=[], purchRows=[], draft=null, activeInvoice=null, activePurchaseVoucher=null, mediaRecorder=null, audioChunks=[], listening=false, voiceMode='replace', cachedChatModel='', cachedVisionModel='', activeSupplierFilter='', activeCustomerFilter='';
 
 function money(n){return '₹'+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function today(){return new Date().toISOString().slice(0,10);}
@@ -451,7 +457,7 @@ function formatItemLabel(x){
 function saveBill(){
  try{
   draft=collectDraft();
-  document.getElementById('reviewContent').innerHTML=`<p><b>${safe(draft.customerName)}</b>${draft.phone?' · +91 '+safe(draft.phone):''}</p><table class="items"><tr><th>Item / Size</th><th>Qty</th><th>Rate</th><th>Total</th></tr>${draft.items.map(x=>`<tr><td>${safe(formatItemLabel(x))}</td><td>${x.qty}</td><td>${money(x.rate)}</td><td>${money(x.total)}</td></tr>`).join('')}</table><div class="total-line"><span>Total Amount</span><b>${money(draft.total)}</b></div><div class="total-line"><span>Advance Paid</span><b>${money(draft.paid)}</b></div><div class="total-line" style="color:#b45309;font-weight:700"><span>Pending Balance</span><b>${money(draft.balance)}</b></div><p class="total-line grand"><span>Grand Total (Total − Adv.)</span><b>${money(draft.grandTotal)}</b></p>`;
+  document.getElementById('reviewContent').innerHTML=`<p><b>${safe(draft.customerName)}</b>${draft.phone?' · +91 '+safe(draft.phone):''}</p><table class="items"><tr><th>Item / Size</th><th>Qty</th><th>Rate</th><th>Total</th></tr>${draft.items.map(x=>`<tr><td>${safe(formatItemLabel(x))}</td><td>${x.qty}</td><td>${money(x.rate)}</td><td>${money(x.total)}</td></tr>`).join('')}</table><div class="total-line"><span>Total Amount</span><b>${money(draft.total)}</b></div><div class="total-line"><span>Advance Paid</span><b>${money(draft.paid)}</b></div><div class="total-line"><span>Pending Balance</span><b>${money(draft.balance)}</b></div><p class="total-line grand"><span>Grand Total (Total − Adv.)</span><b>${money(draft.grandTotal)}</b></p>`;
   document.getElementById('reviewModal').classList.add('open');
  }catch(e){alert(e.message);}
 }
@@ -598,8 +604,6 @@ function updatePurchasePreview(){
   if(el)el.textContent=money(rowTot);
  });
  document.getElementById('purchTotal').value=t.toFixed(2);
- const p=Number(document.getElementById('purchPaid').value)||0;
- document.getElementById('purchDuePreview').value=money(Math.max(0,t-p));
 }
 
 function resetPurchaseForm(){
@@ -609,6 +613,7 @@ function resetPurchaseForm(){
  if(document.getElementById('purchNotes'))document.getElementById('purchNotes').value='';
  document.getElementById('purchTotal').value='0';
  document.getElementById('purchPaid').value='0';
+ document.getElementById('purchDueManual').value='0';
  document.getElementById('purchVoiceBanner').classList.add('hidden');
  purchRows=[];
  addPurchaseItem();
@@ -631,8 +636,10 @@ function collectPurchaseForm(){
  if(!lineItems.length||lineItems.some(x=>!x.desc||x.qty<=0||x.rate<0))throw Error('Please enter Material/Size, Qty, and Rate for each row.');
  const total=lineItems.reduce((s,x)=>s+x.total,0);
  const paid=Number(document.getElementById('purchPaid').value)||0;
+ const due=Number(document.getElementById('purchDueManual').value)||0;
  if(total<=0)throw Error('Total Amount must be greater than 0.');
- if(paid<0||paid>total)throw Error('Amount paid cannot exceed total amount.');
+ if(paid<0)throw Error('Amount paid cannot be negative.');
+ if(due<0)throw Error('Pending balance cannot be negative.');
 
  return {
   voucher:'PUR-'+Date.now().toString().slice(-6),
@@ -644,7 +651,7 @@ function collectPurchaseForm(){
   notes,
   total,
   paid,
-  due:total-paid
+  due
  };
 }
 
@@ -709,7 +716,7 @@ function renderPurchases(){
   if(!map[norm])map[norm]={name:key,total:0,paid:0,due:0,count:0};
   map[norm].total+=Number(p.total||0);
   map[norm].paid+=Number(p.paid||0);
-  map[norm].due+=Math.max(0,Number(p.due ?? (Number(p.total||0)-Number(p.paid||0))));
+  map[norm].due+=Math.max(0,Number(p.due ?? 0));
   map[norm].count+=1;
  });
 
@@ -735,7 +742,7 @@ function renderPurchases(){
  });
 
  listEl.innerHTML=filtered.map(p=>{
-  const due=Math.max(0,Number(p.due ?? (Number(p.total||0)-Number(p.paid||0))));
+  const due=Math.max(0,Number(p.due ?? 0));
   return `<div class="order" onclick="setSupplierFilter('${safe(p.person).replace(/'/g,"\\'")}')">
    <div class="order-top">
     <div><b>${safe(p.person)}</b> <span style="color:#64748b;font-size:12px">· ${safe(p.date)}</span></div>
@@ -885,7 +892,7 @@ function purchaseVoucherCanvas(p){
 
  const tot=Number(p.total||0);
  const paid=Number(p.paid||0);
- const due=Math.max(0,Number(p.due ?? (tot-paid)));
+ const due=Math.max(0,Number(p.due ?? 0));
 
  ctx.fillStyle='#111827';ctx.font='bold 24px Arial';
  ctx.fillText('TOTAL PURCHASE: Rs. '+tot.toFixed(2),pad,y);
@@ -1042,6 +1049,152 @@ async function getActiveGroqModel(apiKey){
  throw new Error('No active chat model found on this Groq key.');
 }
 
+async function getActiveGroqVisionModel(apiKey){
+ if(cachedVisionModel)return cachedVisionModel;
+ const res=await fetch('https://api.groq.com/openai/v1/models',{
+  headers:{'Authorization':'Bearer '+apiKey}
+ });
+ const raw=await res.text();
+ if(!res.ok)throw new Error('Models API: '+raw);
+ const list=(JSON.parse(raw).data||[]).map(m=>m.id);
+ const preferred=[
+  'meta-llama/llama-4-scout-17b-16e-instruct',
+  'meta-llama/llama-4-maverick-17b-128e-instruct',
+  'llama-3.2-90b-vision-preview',
+  'llama-3.2-11b-vision-preview'
+ ];
+ for(const p of preferred){
+  if(list.includes(p)){cachedVisionModel=p;return p;}
+ }
+ const anyVision=list.find(id=>id.includes('vision')||id.includes('llama-4'));
+ if(anyVision){cachedVisionModel=anyVision;return anyVision;}
+ throw new Error('No vision model available on this Groq API key.');
+}
+
+function triggerPhotoScan(target){
+ const apiKey=getApiKey();
+ if(!apiKey){alert('Please enter your Groq API Key in Settings first.');showSettings();return;}
+ const input=document.getElementById(target==='purchase'?'purchPhotoInput':'billPhotoInput');
+ if(input){input.value='';input.click();}
+}
+
+function fileToCompressedDataURL(file,maxDim=1280,quality=0.82){
+ return new Promise((resolve,reject)=>{
+  const reader=new FileReader();
+  reader.onerror=()=>reject(new Error('Could not read selected image.'));
+  reader.onload=()=>{
+   const img=new Image();
+   img.onerror=()=>reject(new Error('Invalid image file.'));
+   img.onload=()=>{
+    let w=img.width,h=img.height;
+    if(w>maxDim||h>maxDim){
+     if(w>h){h=Math.round(h*maxDim/w);w=maxDim;}
+     else{w=Math.round(w*maxDim/h);h=maxDim;}
+    }
+    const c=document.createElement('canvas');
+    c.width=w;c.height=h;
+    c.getContext('2d').drawImage(img,0,0,w,h);
+    resolve(c.toDataURL('image/jpeg',quality));
+   };
+   img.src=reader.result;
+  };
+  reader.readAsDataURL(file);
+ });
+}
+
+async function handlePhotoUpload(event,target){
+ const file=event.target.files?.[0];
+ if(!file)return;
+ const apiKey=getApiKey();
+ if(!apiKey){alert('Please enter your Groq API Key in Settings first.');showSettings();return;}
+
+ const btn=document.getElementById(target==='purchase'?'purchScanBtn':'billScanBtn');
+ const origLabel=btn?btn.textContent:'';
+ if(btn){btn.disabled=true;btn.textContent='⏳ Reading Bill...';}
+ setVoiceMessage('AI is reading the handwritten bill photo...');
+
+ try{
+  const dataUrl=await fileToCompressedDataURL(file);
+  const visionModel=await getActiveGroqVisionModel(apiKey);
+
+  const prompt=target==='purchase'
+   ? 'Read this handwritten or printed purchase bill/slip carefully. Extract ALL line items and details into strict JSON ONLY (no markdown, no explanation): {"person":"","phone":"","date":"","paid":0,"due":0,"notes":"","items":[{"desc":"","qty":1,"rate":0}]}. Rules: Keep dimensions/thickness/spec together in desc (e.g., "12 * 14 stick 18 mm", "Gold Patti", "Glass Sheet"). Convert any Hindi/English numbers to digits. If date is visible, format as YYYY-MM-DD, else "". If paid/jama or due/balance is written, fill paid/due.'
+   : 'Read this handwritten or printed customer order/estimate slip carefully. Extract ALL frame/order items and customer details into strict JSON ONLY (no markdown, no explanation): {"customerName":"","phone":"","orderDate":"","deliveryDate":"","paid":0,"pending":0,"notes":"","items":[{"spec":"","width":0,"height":0,"qty":1,"rate":0}]}. Rules: Extract EVERY row on the slip. Put shape/material/moulding in spec (Title Case, e.g., "Circle", "Square", "Gold Patti", "Box Frame", "Glass", "Lamination"), width and height as numbers (for single dimension like "circle 12", width=12, height=0), qty as integer, rate as unit price in rupees (if only row total is written and qty>0, rate = total/qty). Convert Hindi/English numbers to digits. Format dates as YYYY-MM-DD if present, else "".';
+
+  const res=await fetch('https://api.groq.com/openai/v1/chat/completions',{
+   method:'POST',
+   headers:{'Authorization':'Bearer '+apiKey,'Content-Type':'application/json'},
+   body:JSON.stringify({
+    model:visionModel,
+    temperature:0,
+    messages:[{
+     role:'user',
+     content:[
+      {type:'text',text:prompt},
+      {type:'image_url',image_url:{url:dataUrl}}
+     ]
+    }]
+   })
+  });
+  const raw=await res.text();
+  if(!res.ok)throw new Error('Vision ('+visionModel+'): '+raw);
+  const reply=JSON.parse(raw).choices[0].message.content||'{}';
+  const match=reply.match(/\{[\s\S]*\}/);
+  const parsed=JSON.parse(match?match[0]:reply);
+
+  if(target==='purchase'){
+   if(parsed.person)document.getElementById('purchPerson').value=parsed.person;
+   if(parsed.phone)document.getElementById('purchPhone').value=cleanPhone(parsed.phone);
+   if(parsed.date && /^\d{4}-\d{2}-\d{2}$/.test(parsed.date))document.getElementById('purchDate').value=parsed.date;
+   if(parsed.notes && document.getElementById('purchNotes'))document.getElementById('purchNotes').value=parsed.notes;
+   if(Number(parsed.paid)>0)document.getElementById('purchPaid').value=Number(parsed.paid);
+   if(Number(parsed.due)>0)document.getElementById('purchDueManual').value=Number(parsed.due);
+
+   const scanned=(Array.isArray(parsed.items)?parsed.items:[]).filter(x=>x&&(x.desc||Number(x.rate)>0));
+   if(scanned.length){
+    purchRows=scanned.map(x=>({
+     desc:String(x.desc||'').trim(),
+     qty:Number(x.qty)||1,
+     rate:x.rate!==undefined && x.rate!==null && Number(x.rate)>=0 ? Number(x.rate) : ''
+    }));
+    renderPurchaseRows();
+    setVoiceMessage(`📷 Scanned ${purchRows.length} purchase item(s) from bill photo! Review & save.`);
+   }else{
+    setVoiceMessage('📷 Photo read, but no clear purchase rows were detected. Please verify.');
+   }
+  }else{
+   if(parsed.customerName)document.getElementById('customerName').value=parsed.customerName;
+   if(parsed.phone)document.getElementById('customerPhone').value=cleanPhone(parsed.phone);
+   if(parsed.orderDate && /^\d{4}-\d{2}-\d{2}$/.test(parsed.orderDate))document.getElementById('orderDate').value=parsed.orderDate;
+   if(parsed.deliveryDate && /^\d{4}-\d{2}-\d{2}$/.test(parsed.deliveryDate))document.getElementById('deliveryDate').value=parsed.deliveryDate;
+   if(parsed.notes)document.getElementById('notes').value=parsed.notes;
+   if(Number(parsed.paid)>0)document.getElementById('amountPaid').value=Number(parsed.paid);
+   if(Number(parsed.pending)>0)document.getElementById('pendingBalanceInput').value=Number(parsed.pending);
+
+   const scanned=(Array.isArray(parsed.items)?parsed.items:[]).filter(x=>x&&(Number(x.width)>0||Number(x.height)>0||(x.spec&&String(x.spec).trim())));
+   if(scanned.length){
+    rows=scanned.map(x=>({
+     spec:String(x.spec||'').trim(),
+     width:Number(x.width)>0?Number(x.width):'',
+     height:Number(x.height)>0?Number(x.height):'',
+     qty:Math.max(1,Math.round(Number(x.qty)||1)),
+     rate:x.rate!==undefined && x.rate!==null && Number(x.rate)>=0 ? Number(x.rate) : ''
+    }));
+    renderRows();
+    setVoiceMessage(`📷 Scanned ${rows.length} frame item(s) from slip photo! Review & save.`);
+   }else{
+    updateTotals();
+    setVoiceMessage('📷 Photo read, but no clear frame items were detected. Please verify.');
+   }
+  }
+ }catch(err){
+  setVoiceMessage('Photo Scan Error: '+err.message);
+  alert('Could not read bill photo: '+err.message);
+ }finally{
+  if(btn){btn.disabled=false;btn.textContent=origLabel;}
+ }
+}
+
 async function toggleVoice(mode='replace'){
  const apiKey=getApiKey();
  if(!apiKey){alert('Please enter your Groq API Key in Settings first.');showSettings();return;}
@@ -1074,7 +1227,7 @@ async function toggleVoice(mode='replace'){
 
     const activeModel=await getActiveGroqModel(apiKey);
     if(voiceMode==='purchase'||voiceMode==='purchase_append'){
-     const pSys='Extract ONE raw-material/goods purchase item from this Hindi/English shop note into strict JSON ONLY (no markdown): {"person":"","phone":"","paid":0,"item":{"desc":"","qty":1,"rate":0}}. Keep dimensions and thickness together in item.desc (e.g. "12 * 14 stick 18 mm", "Gold patti", "Glass sheet"). Convert Hindi/English number words to digits. "diya/paid/jama" = paid.';
+     const pSys='Extract ONE raw-material/goods purchase item from this Hindi/English shop note into strict JSON ONLY (no markdown): {"person":"","phone":"","paid":0,"due":0,"item":{"desc":"","qty":1,"rate":0}}. Keep dimensions and thickness together in item.desc (e.g. "12 * 14 stick 18 mm", "Gold patti", "Glass sheet"). Convert Hindi/English number words to digits. "diya/paid/jama" = paid. "baki/pending/due" = due.';
      const llmRes=await fetch('https://api.groq.com/openai/v1/chat/completions',{
       method:'POST',
       headers:{'Authorization':'Bearer '+apiKey,'Content-Type':'application/json'},
@@ -1088,6 +1241,7 @@ async function toggleVoice(mode='replace'){
      if(parsed.person)document.getElementById('purchPerson').value=parsed.person;
      if(parsed.phone)document.getElementById('purchPhone').value=cleanPhone(parsed.phone);
      if(parsed.paid>0)document.getElementById('purchPaid').value=parsed.paid;
+     if(parsed.due>0)document.getElementById('purchDueManual').value=parsed.due;
      const it=parsed.item||{};
      if(it.desc||it.rate>0){
       const newRow={desc:it.desc||'',qty:it.qty||1,rate:it.rate||''};
@@ -1162,6 +1316,7 @@ function showSettings(){
 function hideSettings(){document.getElementById('settingsModal').classList.remove('open');}
 function saveSettings(){
  cachedChatModel='';
+ cachedVisionModel='';
  localStorage.setItem(SETTINGS,JSON.stringify({
   shopName:document.getElementById('shopName').value.trim(),
   groqKey:document.getElementById('groqKey').value.trim().replace(/^Gsk_/,'gsk_')
@@ -1180,3 +1335,5 @@ renderAll();
 </script>
 </body>
 </html>
+index.html
+Displaying index.html.
