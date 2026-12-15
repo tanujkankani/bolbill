@@ -1041,7 +1041,7 @@ async function getActiveGroqModel(apiKey){
  if(!res.ok)throw new Error('Models API: '+raw);
  const list=(JSON.parse(raw).data||[]).map(m=>m.id);
  const chatModels=list.filter(id=>!id.includes('whisper')&&!id.includes('guard')&&!id.includes('tts')&&!id.includes('embedding'));
- const preferred=['openai/gpt-oss-120b','openai/gpt-oss-20b','llama-3.1-8b-instant','qwen/qwen3-32b','meta-llama/llama-4-scout-17b-16e-instruct','gemma2-9b-it'];
+ const preferred=['openai/gpt-oss-120b','openai/gpt-oss-20b','llama-3.1-8b-instant','qwen/qwen3-32b','qwen/qwen3.8-27b','meta-llama/llama-4-scout-17b-16e-instruct','gemma2-9b-it'];
  for(const p of preferred){
   if(chatModels.includes(p)){cachedChatModel=p;return p;}
  }
@@ -1058,6 +1058,9 @@ async function getActiveGroqVisionModel(apiKey){
  if(!res.ok)throw new Error('Models API: '+raw);
  const list=(JSON.parse(raw).data||[]).map(m=>m.id);
  const preferred=[
+  'qwen/qwen3.8-27b',
+  'meta-models/muse-spark-open',
+  'qwen/qwen3-vl-32b-instruct',
   'meta-llama/llama-4-scout-17b-16e-instruct',
   'meta-llama/llama-4-maverick-17b-128e-instruct',
   'llama-3.2-90b-vision-preview',
@@ -1066,7 +1069,7 @@ async function getActiveGroqVisionModel(apiKey){
  for(const p of preferred){
   if(list.includes(p)){cachedVisionModel=p;return p;}
  }
- const anyVision=list.find(id=>id.includes('vision')||id.includes('llama-4'));
+ const anyVision=list.find(id=>id.includes('vision')||id.includes('vl')||id.includes('qwen3.8')||id.includes('muse-spark')||id.includes('llama-4'));
  if(anyVision){cachedVisionModel=anyVision;return anyVision;}
  throw new Error('No vision model available on this Groq API key.');
 }
@@ -1335,5 +1338,3 @@ renderAll();
 </script>
 </body>
 </html>
-index.html
-Displaying index.html.
